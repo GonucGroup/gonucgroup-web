@@ -1,23 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 560" fill="none" stroke="#0b2a5b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-240 -160 2080 720" fill="none" stroke="#0b2a5b" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round">
 <!-- yol -->
-<path d="M0 520H1600M0 552H1600"/><path d="M0 536H1600" stroke-dasharray="18 14" stroke-width="1.2"/>
-<path d="M600 540h70v-16h40l12 16v8h-122z" stroke-width="1.4"/>
+<path d="M-240 520H1840M-240 552H1840"/><path d="M-240 536H1840" stroke-dasharray="18 14" stroke-width="0.7"/>
+<path d="M600 540h70v-16h40l12 16v8h-122z" stroke-width="0.8"/>
 <!-- havalimanı: terminal ve kule -->
-<g><path d="M40 520V440h230v80"/><path d="M32 440Q155 392 278 440"/><path d="M50 470h210M50 495h210M82 440v80M124 440v80M166 440v80M208 440v80M250 440v80"/>
+<g transform="translate(-230 0)"><path d="M40 520V440h230v80"/><path d="M32 440Q155 392 278 440"/><path d="M50 470h210M50 495h210M82 440v80M124 440v80M166 440v80M208 440v80M250 440v80"/>
 <path d="M318 520V330h24v190"/><path d="M304 330l-6-32h62l-6 32z"/><path d="M302 298l8-18h38l8 18M329 280v-18"/><path d="M318 370h24M318 410h24M318 450h24M318 490h24"/></g>
 <!-- uçak -->
-<path d="M60 160l84-9 38-34h15l-17 37 49-5 13-17h9l-7 24 7 24h-9l-13-17-49-5 17 37h-15l-38-34-84-9z" transform="translate(-30 -20) rotate(-10 140 160)"/>
+<path d="M60 160l84-9 38-34h15l-17 37 49-5 13-17h9l-7 24 7 24h-9l-13-17-49-5 17 37h-15l-38-34-84-9z" transform="translate(-250 -120) rotate(-10 140 160)"/>
 <!-- köprü -->
-<g><path d="M440 410H780M440 420H780"/><path d="M440 415h340" stroke-dasharray="10 8" stroke-width="1"/>
+<g transform="translate(-120 0)"><path d="M440 410H780M440 420H780"/><path d="M440 415h340" stroke-dasharray="10 8" stroke-width="0.6"/>
 <path d="M470 520Q610 300 750 520"/><path d="M505 420v54M540 420v24M575 420v8M645 420v8M680 420v24M715 420v54"/><path d="M440 420v100M780 420v100"/>
 <path d="M560 398h40l6-8h28l6 8h12v8h-92z"/><circle cx="572" cy="408" r="3"/><circle cx="632" cy="408" r="3"/></g>
 <!-- sanayi -->
-<g><path d="M870 520V440l36-24v24l36-24v24l36-24v24l36-24v104"/><path d="M880 470h130M880 495h130"/><rect x="910" y="488" width="22" height="32"/><rect x="960" y="488" width="22" height="32"/>
+<g transform="translate(20 0)"><path d="M870 520V440l36-24v24l36-24v24l36-24v24l36-24v104"/><path d="M880 470h130M880 495h130"/><rect x="910" y="488" width="22" height="32"/><rect x="960" y="488" width="22" height="32"/>
 <path d="M1050 520V320h20v200"/><path d="M1058 310c-10-18 14-24 4-40s16-20 8-36"/><path d="M1050 360h20M1050 400h20M1050 440h20M1050 480h20"/></g>
 <!-- müstakil ev -->
-<g><path d="M1170 520v-62l44-36 44 36v62"/><path d="M1160 466l54-48 54 48"/><rect x="1203" y="484" width="22" height="36"/><rect x="1182" y="466" width="16" height="14"/><rect x="1230" y="466" width="16" height="14"/><path d="M1236 438v-20h12v30"/>
+<g transform="translate(180 0)"><path d="M1170 520v-62l44-36 44 36v62"/><path d="M1160 466l54-48 54 48"/><rect x="1203" y="484" width="22" height="36"/><rect x="1182" y="466" width="16" height="14"/><rect x="1230" y="466" width="16" height="14"/><path d="M1236 438v-20h12v30"/>
 <path d="M1300 520v-30"/><circle cx="1300" cy="476" r="16"/></g>
 <!-- konut bloğu -->
-<g><rect x="1390" y="270" width="110" height="250"/><path d="M1390 300h110M1390 330h110M1390 360h110M1390 390h110M1390 420h110M1390 450h110M1390 480h110"/>
+<g transform="translate(260 0)"><rect x="1390" y="270" width="110" height="250"/><path d="M1390 300h110M1390 330h110M1390 360h110M1390 390h110M1390 420h110M1390 450h110M1390 480h110"/>
 <path d="M1408 272v12M1436 272v12M1464 272v12M1490 272v12M1408 332v12M1436 332v12M1464 332v12M1490 332v12M1408 392v12M1436 392v12M1464 392v12M1490 392v12M1408 452v12M1436 452v12M1464 452v12M1490 452v12"/><path d="M1430 270v-16h30v16"/><rect x="1432" y="492" width="26" height="28"/></g>
 </svg>
