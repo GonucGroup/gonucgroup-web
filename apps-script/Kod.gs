@@ -350,6 +350,8 @@ function ajanCalistir(pid, tanim) {
         'Çıktıyı Türkçe, Markdown olarak yaz: kısa başlıklar, gerektiğinde tablo. Sonunda iki bölüm olsun: "## Eksik ve belirsizlikler" ve "## Sonraki masaya not". Gereksiz giriş cümlesi yazma.' +
         (tanim.ek ? '\n' + tanim.ek : '') }
     ];
+    var bt = bilgiTabaniMetni_(id);
+    if (bt) sistem.push({ type: 'text', text: 'ŞİRKETİN VERİ TABANI (Gönüç Grup ve partnerlerinin elindeki kaynaklar). Projede ihtiyaç çıkardığında bu listeyle eşleştir: hangisi bizde var, hangisi partnerde, hangisi kiralanmalı veya alınmalı. Eşleştirmede veri tabanındaki adı, kodu, sahibini ve kapasiteyi yaz.\n\n' + bt });
     var talep = [];
     if (is.talimat) talep.push((is.dogrudan ? 'Yöneticinin sana verdiği görev (öncelikli, bunu yap): ' : 'Koordinatörün bu iş için talimatı: ') + is.talimat);
     if (girdiler.length) talep.push(girdiler.join('\n\n'));
@@ -413,6 +415,32 @@ function isGeriGonder(pid, ajan, not, adlar) {
     olay_(d, (adlar && adlar[ajan] || ajan) + ' düzeltmeye geri gönderildi (' + kim_() + '): ' + not);
   });
 }
+/* ---------- birim veri tabanı (şirketin ve partnerlerin kaynakları) ---------- */
+var BT_SINIRI = 80000;
+function btKlasor_() { return altKlasor_(kokKlasor_(), 'bilgi-tabani'); }
+/** Bir birime kalıcı veri tabanı bağlar: Drive dosya veya klasör linki. Metni okuyup saklar. */
+function bilgiTabaniBagla(ajan, url) {
+  guard_();
+  var id = driveIdAl_(url), dosyalar = [];
+  try { dosyalar.push(DriveApp.getFileById(id)); }
+  catch (e) { var it = DriveApp.getFolderById(id).getFiles(); while (it.hasNext() && dosyalar.length < 30) dosyalar.push(it.next()); }
+  var parca = [], top = 0, okunan = [];
+  dosyalar.forEach(function (f) {
+    if (top >= BT_SINIRI) return;
+    var t = null; try { t = dosyaMetni_(f, btKlasor_()); } catch (e) {}
+    if (!t) return;
+    t = t.replace(/\r/g, '').slice(0, BT_SINIRI - top); top += t.length; okunan.push(f.getName());
+    parca.push('=== ' + f.getName() + ' ===\n' + t);
+  });
+  if (!parca.length) throw new Error('Veri tabanından metin okunamadı.');
+  dosyaYaz_(btKlasor_(), ajan + '.txt', parca.join('\n\n'));
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty('BT_' + ajan, JSON.stringify({ url: url, dosyalar: okunan, karakter: top, tarih: simdi_(), kim: kim_() }));
+  return bilgiTabaniBilgi(ajan);
+}
+function bilgiTabaniBilgi(ajan) { guard_(); return JSON.parse(PropertiesService.getScriptProperties().getProperty('BT_' + ajan) || 'null'); }
+function bilgiTabaniMetni_(ajan) { try { return dosyaOkuAd_(btKlasor_(), ajan + '.txt'); } catch (e) { return ''; } }
+
 /** Birime doğrudan görev: önceki masaları beklemeden belgelerle çalışır. */
 function gorevVer(pid, ajan, talimat, adlar) {
   guard_();

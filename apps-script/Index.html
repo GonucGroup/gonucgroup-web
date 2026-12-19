@@ -480,8 +480,16 @@ function render(){
 let PR=null,PID='',OKUYOR=false;const RUNS=new Set(),CIKTI={};
 const call=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
 const KOORD_EK=`Sen işi birimlere dağıtan koordinatörsün. Önce kısa bir iş planı yaz: hangi birimden ne isteniyor, neye dikkat edilmeli, öncelik ve sıra. En sonda MUTLAKA bir json kod bloğu ver (üç ters tırnak ve json ile başlasın), biçimi: {"isler":{"<id>":{"gerekli":true,"talimat":"bu agent için projeye özel kısa talimat"}}}. Agent id'leri: ${AG.filter(a=>!['koord','evrak'].includes(a.id)).map(a=>a.id+' = '+a.n).join('; ')}. Projede gerçekten gerekmeyen işi "gerekli": false yap (ör. peyzaj yoksa pey). idok her zaman gereklidir.`;
+const MAK_EK=`Çıktın şu dört bölümden oluşsun:
+## 1. İhtiyaç listesi
+Tablo: Kaynak türü (iş makinesi / ekipman / şantiye tesisi) | Ad ve kapasite | Adet | Kullanılacağı iş kalemi | Başlangıç ve süre | Dayanak belge.
+## 2. Veri tabanı eşleştirmesi
+Tablo: İhtiyaç | Eşleşen kaynak (veri tabanındaki adı, kodu) | Sahibi (Gönüç / partner adı) | Durum (bizde var / partnerde var / kiralanacak / satın alınacak) | Not. Veri tabanı bağlı değilse bu bölümde bunu söyle ve tabloyu boş eşleşmeyle doldur.
+## 3. İhale dokümanı veri şablonu
+İhale dosyasına girecek makine-ekipman ve tesis taahhüt/beyan listesi için doldurulmuş şablon tablo: Sıra | Makine/ekipman adı | Marka-model veya kapasite | Adet | Mülkiyet (öz mal / kiralık / partner) | Belge (ruhsat, fatura, kira sözleşmesi, taahhütname). Şartnamede istenen asgari makine-ekipman listesi varsa birebir onu esas al ve dayanağını yaz.
+## 4. Eksik ve belirsizlikler / Sonraki masaya not`;
 function tanim(id){const a=AG.find(x=>x.id===id),jb=JB.find(x=>x.a===id);
- return{id,n:a.n,d:a.d,in:a.in,out:a.out,birim:DN[a.dp],kontrol:NAME[jb.h],dep:jb.dep.map(d=>({id:d,n:NAME[d]})),ek:id==='koord'?KOORD_EK:''}}
+ return{id,n:a.n,d:a.d,in:a.in,out:a.out,birim:DN[a.dp],kontrol:NAME[jb.h],dep:jb.dep.map(d=>({id:d,n:NAME[d]})),ek:id==='koord'?KOORD_EK:id==='mak'?MAK_EK:''}}
 function jobsText(d){return Object.fromEntries(JB.map(x=>[x.a,(d&&d.j[x.a]&&d.j[x.a].talimat)||AG.find(a=>a.id===x.a).r]))}
 function emptyS(){PR=null;SC.real={t:'Proje seçilmedi',rv:'',sum:[],jobs:jobsText(null)};const j={};JB.forEach(x=>j[x.a]={st:'b',p:0,rv:0});S={sc:'real',step:0,j,log:[],up:''}}
 function fromReal(d){PR=d;const j={};
@@ -577,16 +585,20 @@ function isPanel(id){const s=PR&&PR.j[id];const key=JSON.stringify([PID,id,s,RUN
  if(b.length)h+=`<textarea id="isNot" rows="2" placeholder="${s.st==='k'||s.st==='t'?'Not: onayda isteğe bağlı, düzeltmede ne değişecek yazın':'Agent\'a ek not (isteğe bağlı)'}"></textarea><div class="ib">${b.join('')}</div>`;
  else if(s.st==='b'&&!RUNS.has(id))h+=`<p class="small mute">Önceki işler onaylanınca çalışabilir: ${JB.find(x=>x.a===id).dep.map(d=>NAME[d]).join(', ')}.</p>`;
  if(s.st!=='c'&&!RUNS.has(id))h+=`<details class="gv"${s.dogrudan||s.surum?'':' open'}><summary class="small"><b>Bu birime görev ver</b> (önceki masaları beklemeden belgelerle çalışır)</summary><textarea id="gvT" rows="3" placeholder="Ör. Bu okul için iş makinesi, ekipman ve şantiye tesis ihtiyaçlarını çıkar."></textarea><div class="ib"><button class="pri" data-act="gorev">Görevi ver ve çalıştır</button></div></details>`;
+ h+=`<details class="bt" id="btD"><summary class="small"><b>Birimin veri tabanı</b> <span id="btOz" class="mute"></span></summary><p class="small mute" style="margin:6px 0">Şirketin ve partnerlerin kaynak listesi (Drive dosya veya klasör linki). Agent her işte bu listeyle eşleştirme yapar.</p><div class="r"><input id="btU" placeholder="Veri tabanı Drive linki"><button data-act="bt">Bağla / yenile</button></div></details>`;
  h+='<p id="isErr" class="small err"></p>';
  if(s.surum)h+=`<details id="ciktiD"${s.st==='k'?' open':''}><summary>Çıktı · sürüm ${s.surum}${s.zaman?' · '+esc(s.zaman):''}</summary>${s.dosyaUrl?`<a class="small" href="${s.dosyaUrl}" target="_blank" rel="noopener">Drive'da aç</a>`:''}<div id="cikti" class="cikti">Yükleniyor…</div></details>`;
  const nl=(s.notlar||[]).slice(-6);if(nl.length)h+=`<details><summary class="small">Notlar (${s.notlar.length})</summary><ul class="flist">${nl.map(n=>`<li><b>${n.tur==='onay'?'Onay':n.tur==='geri'?'Düzeltme':n.tur==='gorev'?'Görev':'Not'}</b> · ${esc(n.kim)} · ${esc(n.tarih)}${n.metin?': '+esc(n.metin):''}</li>`).join('')}</ul></details>`;
- $('isBox').innerHTML=h+'</div>';
+ $('isBox').innerHTML=h+'</div>';btGoster(id);
  if(s.surum&&$('ciktiD').open)ciktiYukle(id)}
+const BT={};
+async function btGoster(id){try{if(!(id in BT))BT[id]=await call('bilgiTabaniBilgi',id);const b=BT[id];if(W.dataset.id===id&&$('btOz'))$('btOz').textContent=b?`· bağlı: ${b.dosyalar.length} dosya, ${Math.round(b.karakter/1000)} bin karakter, ${b.tarih}`:'· bağlı değil'}catch(e){}}
 async function ciktiYukle(id){const s=PR.j[id],k=PID+'@'+id+'@'+s.surum;
  if(!CIKTI[k]){try{CIKTI[k]=await call('ciktiGetir',PID,id)}catch(e){CIKTI[k]='';if($('cikti'))$('cikti').textContent='Çıktı okunamadı: '+(e.message||e);return}}
  if(W.dataset.id===id&&$('cikti'))$('cikti').textContent=CIKTI[k]}
 $('isBox').addEventListener('toggle',e=>{if(e.target.id==='ciktiD'&&e.target.open)ciktiYukle(W.dataset.id)},true);
 $('isBox').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const id=W.dataset.id,n=($('isNot')?.value||'').trim(),act=b.dataset.act;
+ if(act==='bt'){const u=($('btU')?.value||'').trim();if(!u){$('isErr').textContent='Veri tabanı linkini yapıştırın.';return}b.disabled=true;$('isErr').textContent='';$('btOz').textContent='· okunuyor…';try{BT[id]=await call('bilgiTabaniBagla',id,u);btGoster(id);$('btU').value=''}catch(err){$('isErr').textContent=err.message||String(err)}b.disabled=false;return}
  if(act==='gorev'){const g=($('gvT')?.value||'').trim();if(!g){$('isErr').textContent='Görevi yazın.';return}b.disabled=true;try{fromReal(await call('gorevVer',PID,id,g,NAME));ISKEY='';render();calistir(id)}catch(err){b.disabled=false;$('isErr').textContent=err.message||String(err)}return}
  if(act==='geri'&&!n){$('isErr').textContent='Neyin düzeltileceğini nota yazın.';$('isNot').focus();return}
  b.disabled=true;$('isErr').textContent='';
