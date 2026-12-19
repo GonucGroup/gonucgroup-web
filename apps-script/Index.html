@@ -120,6 +120,11 @@ dialog#win{width:min(620px,calc(100vw - 20px));max-height:calc(100dvh - 20px);bo
 dialog#yeniWin{width:min(600px,calc(100vw - 20px));max-height:calc(100dvh - 20px);border:0;border-radius:12px;padding:0;background:var(--card);color:var(--ink);box-shadow:0 30px 90px rgba(8,18,38,.45);overflow:auto}
 dialog#yeniWin::backdrop{background:rgba(10,22,44,.6)}
 #yeniWin .fl{font-size:13px;font-weight:600;display:block;margin:12px 0 4px}
+#yeniWin .tur{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}#yeniWin .tur legend{width:100%}
+#yeniWin .tur label{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;font-weight:600}
+#yeniWin .tur label:has(input:checked){border-color:var(--pri);box-shadow:inset 0 0 0 1px var(--pri)}
+#yeniWin .tur input{accent-color:var(--navy)}
+#yeniWin textarea{width:100%;font:16px Archivo,sans-serif;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
 #yeniWin .yb{justify-content:flex-end;margin-top:12px}
 dialog#win::backdrop{background:rgba(10,22,44,.6)}
 .wh{display:flex;gap:14px;align-items:center;padding:16px;background:var(--top);color:#e6ebf3;position:sticky;top:0;z-index:1;border-top:4px solid var(--brand)}
@@ -176,6 +181,8 @@ dialog#win::backdrop{background:rgba(10,22,44,.6)}
 .bk ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .bk button{width:100%;min-height:44px;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:center;text-align:left;padding:6px 10px;font-weight:600;font-size:14px;background:var(--card)}
 .bk button small{grid-column:2;display:block;font-weight:400;font-size:12.5px;color:var(--mute)}
+.bl{margin:4px 0 2px 10px;padding:6px 0 2px 10px;border-left:2px solid var(--line);font-size:13px}.bl>span{display:block;color:var(--mute);font-size:12.5px;margin-bottom:2px}.bl ul{list-style:disc;margin:0;padding-left:16px;display:block}.bl li{margin:1px 0}
+.bn{margin:8px 0 0}
 .kbox{border:2px solid var(--brand)}.kbox h3{font-size:18px;font-stretch:112%;margin-bottom:4px}.kbox p{margin:0 0 8px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -193,12 +200,12 @@ dialog#win::backdrop{background:rgba(10,22,44,.6)}
   <div class="status" id="status"></div>
  </div>
 </header>
-<section class="isbar pad" aria-label="Görev seçimi"><div class="wrap">
- <label for="prj" class="ibl">Hangi görev üzerinde çalışıyoruz?</label>
- <div class="isrow"><select id="prj"><option value="">Önceki görevlerden seçin</option></select><button type="button" id="yeniIs" class="pri" aria-haspopup="dialog">+ Yeni görev</button></div>
+<section class="isbar pad" aria-label="İş seçimi"><div class="wrap">
+ <label for="prj" class="ibl">Hangi iş üzerinde çalışıyoruz?</label>
+ <div class="isrow"><select id="prj"><option value="">Önceki işlerden seçin</option></select><button type="button" id="yeniIs" class="pri" aria-haspopup="dialog">+ Yeni</button></div>
  <div id="upst" class="small mute"></div>
 </div></section>
-<div class="ctrl pad" role="toolbar" aria-label="Görev araçları">
+<div class="ctrl pad" role="toolbar" aria-label="İş araçları">
  <button id="yenile">Yenile</button>
  <button id="calistir" class="pri">Hazır işleri çalıştır</button>
  <span id="calst" class="small" aria-live="polite"></span>
@@ -208,9 +215,9 @@ dialog#win::backdrop{background:rgba(10,22,44,.6)}
 <main class="pad">
  <div class="wrap">
   <div class="isgrid">
-   <section class="box" aria-labelledby="brT"><h2 id="brT" class="h">Bu görevde çalışan birimler</h2><p id="brOz" class="small mute"></p><div id="birimler" class="bgrid"></div></section>
+   <section class="box" aria-labelledby="brT"><h2 id="brT" class="h">Bu işte çalışan birimler</h2><p id="brOz" class="small mute"></p><div id="birimler" class="bgrid"></div></section>
    <div class="yan">
-    <div class="box kbox" id="koordBox"><h3><label for="kIs">Koordinatöre görev ver</label></h3><p class="small mute">Bu görev için ne istediğinizi yazın. Koordinatör işi masalara böler, yönetim onaylayınca masalar çalışır.</p>
+    <div class="box kbox" id="koordBox"><h3><label for="kIs">Koordinatöre görev ver</label></h3><p class="small mute">Bu iş için ne istediğinizi yazın. Koordinatör işi masalara böler, yönetim onaylayınca masalar çalışır.</p>
      <textarea id="kIs" rows="3" placeholder="Ör. Balçova için makine-ekipman ve personel ihtiyacını çıkarın, ihale dosyası için şablonları hazırlayın."></textarea>
      <div class="ib" style="margin-top:8px"><button class="pri" id="kGonder" type="button">Koordinatöre ver</button><button id="kAc" type="button">Koordinatör masasını aç</button></div></div>
     <div class="box" id="sumBox"></div>
@@ -243,8 +250,8 @@ dialog#win::backdrop{background:rgba(10,22,44,.6)}
  </div>
 </section>
 <dialog id="yeniWin" aria-labelledby="yT">
- <div class="wh"><div class="wav" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><div style="flex:1"><h3 id="yT">Yeni görev</h3><div class="mute small">Belgeleri bağlayın, ofis görevi oluştursun</div></div><button type="button" id="yeniX2" class="x" aria-label="Kapat">✕</button></div>
- <div class="wb"><form id="upf"><p class="small mute" style="margin:0">Görevin belgeleri nerede? Bağlayın, ofis bu görev için sıfırdan başlar. Diğer görevler kendi yerinde kalır.</p><label class="fl" for="pad">Görevin adı</label><div class="r"><input id="pad" placeholder="Ör. İzmir, MEB ilkokul, 16 derslik"></div><label class="fl" for="drv">Belgeler: Google Drive klasör linki</label><div class="r"><input id="drv" placeholder="https://drive.google.com/drive/folders/…"></div><label class="fl" for="ekl">Ek belgeler ve veri tabanları (isteğe bağlı)</label><div class="r"><input id="ekl" placeholder="Drive dosya veya klasör linkleri, boşlukla ayırın"></div><label class="auto"><input type="checkbox" id="otoBasla" checked> Belgeler okununca ilk masaları hemen çalıştır</label><p id="yeniMsg" class="small" aria-live="polite"></p><div class="ib yb"><button type="button" id="yeniX">Vazgeç</button><button class="pri">Görevi oluştur</button></div></form></div>
+ <div class="wh"><div class="wav" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><div style="flex:1"><h3 id="yT">Yeni iş</h3><div class="mute small">Ayrı bir çalışma alanı: kendi klasörü, kendi masa çıktıları</div></div><button type="button" id="yeniX2" class="x" aria-label="Kapat">✕</button></div>
+ <div class="wb"><form id="upf"><fieldset class="tur"><legend class="fl">Ne ekliyorsunuz?</legend><label><input type="radio" name="tur" value="İş" checked> İş</label><label><input type="radio" name="tur" value="Proje"> Proje</label><label><input type="radio" name="tur" value="Görev"> Görev</label><label><input type="radio" name="tur" value="Lot"> Lot</label></fieldset><p class="small mute" style="margin:8px 0 0">Her yeni iş sıfırdan başlar: kendi klasörü, kendi masa çıktıları ve notları olur. Diğer işlerle bağlantısı yoktur; ortak olan yalnızca ofis, birimler ve masa talimatlarıdır.</p><label class="fl" for="pad">Adı</label><div class="r"><input id="pad" placeholder="Ör. İzmir, MEB ilkokul, 16 derslik"></div><label class="fl" for="drv">Belgeler: Google Drive klasör linki</label><div class="r"><input id="drv" placeholder="https://drive.google.com/drive/folders/…"></div><label class="fl" for="ekl">Ek belgeler ve veri tabanları (isteğe bağlı)</label><div class="r"><input id="ekl" placeholder="Drive dosya veya klasör linkleri, boşlukla ayırın"></div><label class="fl" for="yNot">Not / açıklama</label><textarea id="yNot" rows="3" placeholder="Ör. İzmir İl Milli Eğitim ihalesi, son teklif 15 Ocak. Kontrol et, neler gerekiyor çıkar."></textarea><label class="auto"><input type="checkbox" id="otoBasla" checked> Belgeler okununca koordinatör işi incelesin ve masalara dağıtsın</label><p id="yeniMsg" class="small" aria-live="polite"></p><div class="ib yb"><button type="button" id="yeniX">Vazgeç</button><button class="pri">Oluştur</button></div></form></div>
 </dialog>
 <dialog id="win" aria-labelledby="wT">
  <div class="wh"><div class="wav" id="wAv"></div><div style="flex:1"><h3 id="wT"></h3><div id="wR" class="mute small"></div></div><button id="wX" class="x" aria-label="Kapat">✕</button></div>
@@ -538,21 +545,27 @@ function render(){
  <div><span>Aşama</span><b>${phase()}</b></div><div><span>Çalışan birim</span><b>${actD.size} / 6</b></div>
  <div class="${cnt.k?'warn':''}"><span>İnsan onayı bekleyen</span><b>${cnt.k} iş</b></div><div><span>Okunan dosya</span><b>${PR?PR.dosyalar.filter(f=>f.durum==='okundu').length+' / '+PR.dosyalar.length:'-'}</b></div>`;
  $('legend').innerHTML=['b','c','k','t'].map(k=>`<span><i class="dot" style="background:${ST[k][1]}"></i>${ST[k][0]}</span>`).join('')+'<span><i class="dot" style="background:var(--agentH);outline:2px solid var(--agent)"></i>Agent (2.0)</span><span><i class="dot" style="background:#d7b08c;outline:2px solid #e8930c"></i>Fiziki personel (1.0), danışman ve onay</span><span>Mavi akan çizgi: birimler arası talep veya teslim</span>';
- $('upst').innerHTML=PR?`<span class="ok">Seçili görev: ${esc(PR.ad)}</span> · ${esc(PR.olusturan||'')} · ${esc(PR.tarih||'')} · <a href="${PR.klasorUrl}" target="_blank" rel="noopener">Proje klasörü</a> · <a href="${esc(PR.url)}" target="_blank" rel="noopener">İşveren dosyaları</a>`:'Proje adını ve işveren dosyalarının Drive klasör linkini girin. Klasörü sizin hesabınız açabilmeli.';
+ $('upst').innerHTML=PR?`<span class="ok">Seçili iş: ${esc(PR.ad)}</span> · ${esc(PR.olusturan||'')} · ${esc(PR.tarih||'')} · <a href="${PR.klasorUrl}" target="_blank" rel="noopener">Proje klasörü</a> · <a href="${esc(PR.url)}" target="_blank" rel="noopener">İşveren dosyaları</a>`:'Proje adını ve işveren dosyalarının Drive klasör linkini girin. Klasörü sizin hesabınız açabilmeli.';
  $('sumBox').innerHTML=sumHTML();
  renderScene();
  $('jobs').tBodies[0].innerHTML=JB.map(x=>{const s=S.j[x.a];return `<tr data-id="${x.a}"><td>${esc(T.jobs[x.a])}</td><td>${NAME[x.a]}<div class="small mute">${DN[DEP[x.a]]}</div></td><td><span class="badge"><i class="dot" style="background:${ST[s.st][1]}"></i>${ST[s.st][0]}${s.st==='c'?' %'+s.p:''}</span>${s.rv&&s.st!=='t'?'<div style="font-size:12px;color:#b26a00">Düzeltmede</div>':''}</td><td>${NAME[x.h]}${PR&&hazir(x.a)?`<div><button type="button" data-run="${x.a}">Çalıştır</button></div>`:''}</td></tr>`}).join('');
  {const on=JB.filter(x=>S.j[x.a].st!=='x'),deps=[...new Set(on.map(x=>DEP[x.a]))],sk=JB.length-on.length;
-  $('brOz').textContent=PR?`Aşama: ${phase()}. ${deps.length} birim, ${on.length} masa bu görevde çalışıyor.${sk?' '+sk+' masa bu görevde gerekmiyor.':''} Bir masaya tıklayın: ne yaptığını ve nasıl yaptığını görün.`:'Yukarıdan önceki bir görevi seçin ya da yeni görev ekleyin. Seçtiğiniz göreve göre bu sayfanın tamamı değişir.';
+  $('brOz').textContent=PR?`Aşama: ${phase()}. ${deps.length} birim, ${on.length} masa bu işte çalışıyor.${sk?' '+sk+' masa bu işte gerekmiyor.':''} Bir masaya tıklayın: ne yaptığını ve nasıl yaptığını görün.`:'Yukarıdan önceki bir işi seçin ya da + Yeni ile ekleyin. Bu sayfanın tamamı seçtiğiniz işe göre değişir.';
+  const kk=PR&&PR.j.koord||{},plan=kk.plan&&kk.plan.isler||null,onay=kk.st==='t';
   $('birimler').innerHTML=deps.map(dp=>{const js=on.filter(x=>DEP[x.a]===dp),c={b:0,c:0,k:0,t:0};js.forEach(x=>c[S.j[x.a].st]++);
-   return `<article class="bk"><h3>${esc(DN[dp])}</h3><p class="small mute">${js.length} masa: ${[c.t&&c.t+' bitti',c.k&&c.k+' onayda',c.c&&c.c+' çalışıyor',c.b&&c.b+' bekliyor'].filter(Boolean).join(', ')}</p><ul>${js.map(x=>{const s2=S.j[x.a].st,r=PR&&PR.j[x.a]||{};return `<li><button type="button" data-open="${x.a}"><i class="dot" style="background:${ST[s2][1]}"></i><span>${esc(NAME[x.a])}</span><small>${ST[s2][0]}${r.surum?', sürüm '+r.surum:''}${r.ozet?': '+esc(String(r.ozet).slice(0,70))+'…':''}</small></button></li>`}).join('')}</ul></article>`}).join('')}
+   const bl=id=>{const q=plan&&plan[id];return q&&Array.isArray(q.belgeler)?q.belgeler.slice(0,6).map(b=>String(b).slice(0,90)):[]},anyB=js.some(x=>x.a!=='koord'&&bl(x.a).length),onlyK=dp==='ig'||js.every(x=>x.a==='koord');
+   return `<article class="bk"><h3>${esc(DN[dp])}</h3><p class="small mute">${js.length} masa: ${[c.t&&c.t+' bitti',c.k&&c.k+' onayda',c.c&&c.c+' çalışıyor',c.b&&c.b+' bekliyor'].filter(Boolean).join(', ')}</p><ul>${js.map(x=>{const s2=S.j[x.a].st,r=PR&&PR.j[x.a]||{},b=x.a==='koord'?[]:bl(x.a);return `<li><button type="button" data-open="${x.a}"><i class="dot" style="background:${ST[s2][1]}"></i><span>${esc(NAME[x.a])}</span><small>${ST[s2][0]}${r.surum?', sürüm '+r.surum:''}${r.ozet?': '+esc(String(r.ozet).slice(0,70))+'…':''}</small></button>${b.length?`<div class="bl"><span>${onay?'Verilen belgeler':'Önerilen belgeler, yönetim onayı bekliyor'}</span><ul>${b.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}</li>`}).join('')}</ul>${!anyB&&!onlyK?'<p class="small mute bn">Belgeler henüz dağıtılmadı.</p>':''}</article>`}).join('')}
  $('log').innerHTML=S.log.length?S.log.slice(0,30).map(([n,m])=>`<li><b>${esc(n)}</b>${esc(m)}</li>`).join(''):'<li>Bir proje seçin veya yeni proje başlatın.</li>';
  document.querySelectorAll('.sc').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sc===S.sc));
  if($('win').open)fillWin();
 }
 /* ---------- gerçek proje akışı (Apps Script sunucusu) ---------- */
 let PR=null,PID='',OKUYOR=false,OTO='';
-function otoKontrol(){if(OTO&&OTO===PID&&PR&&PR.okumaBitti&&!OKUYOR){OTO='';hazirlariCalistir()}}
+function otoKontrol(){if(!OTO||OTO.id!==PID||!PR||!PR.okumaBitti||OKUYOR)return;const o=OTO;OTO='';koordBaslat(o)}
+/* Yeni iş: koordinatör belgeleri inceler, idari ve teknik ihtiyaçları çıkarır, masalara iş emri yazar. */
+async function koordBaslat(o){const t=('Yeni '+o.tur.toLocaleLowerCase('tr')+' geldi.'+(o.not?' Kullanıcının notu: '+o.not.slice(0,1200):'')+
+ '\nTalimatındaki "Yeni iş geldiğinde" sırasıyla çalış: işi özetle (idare, konu, son teklif tarihi, fon kaynağı), idari ve teknik ihtiyaç listesini kaynak belgesiyle çıkar, her ihtiyacı masaya iş emri olarak ver, eksik ve soru listesini yaz, en sonda planı ver.');
+ try{msg('Koordinatör yeni işi inceliyor…');fromReal(await call('gorevVer',PID,'koord',t,NAME));render();await calistir('koord')}catch(e){msg('Koordinatör başlatılamadı: '+(e.message||e),1)}}
 const RUNS=new Set(),CIKTI={};
 const call=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
 const KOORD_EK=`Masa: koord. Onay: Yönetim.
@@ -565,7 +578,12 @@ Kural:
 4. Belirsizlik varsa tahmin etme, kullanıcıya tek soru sor.
 5. Masalar yalnız okur ve hazırlar; dışarıya gönderme, silme, ödeme, imza ve katılım kararı her zaman insanın "evet"iyle olur.
 Çıktı tablosu: Masa | İş emri | Kaynak belge | Önce bitmesi gereken | Teslim | Onay
-Teknik not (platform için): tablodan sonra en sonda bir json kod bloğu ver (üç ters tırnak ve json ile başlasın), biçimi: {"isler":{"<masa>":{"gerekli":true,"talimat":"iş emri"}}}. Yönetim onaylayınca iş emirleri bu bloktan masalara dağıtılır. Bu işte gerekmeyen masayı "gerekli": false yap; masa id'leri: ${AG.filter(a=>!['koord','evrak'].includes(a.id)).map(a=>a.id).join(', ')}.`;
+Yeni iş geldiğinde (proje, ihale, lot): kullanıcı Drive klasörünü ve kısa bir not verir. Şu sırayla çalış:
+1. Tüm belgeleri oku ve işi incele: idare, konu, son teklif tarihi, fon kaynağı.
+2. İhalenin istediklerini iki başlıkta çıkar. İdari taraf: iş deneyimi (benzer iş), anahtar personel, anahtar ekipman, özel şartlar, şirketten ve ortaklardan istenen belgeler, teminat ve garanti mektupları. Teknik taraf: fiyat eki / birim fiyat teklif cetveli (idarenin projeleri ve teknik şartnameden), metodoloji, iş programı, talimatlar ve diğer teknik belgeler. Her satırda kaynak belgeyi yaz.
+3. Her ihtiyacı göreve çevir ve masaya ver: iş deneyimi → isb; anahtar personel → pers; anahtar ekipman → mak; idari belgeler, ortak belgeleri, garanti mektupları → idari / tem; fiyat eki → pak + disiplin masaları + fiyat; metodoloji, iş programı → teknik ofis (pak); toplama → idok.
+4. Eksik, çelişkili ve idareye soru listesini ayrıca yaz.
+Teknik not (platform için): tablodan sonra en sonda bir json kod bloğu ver (üç ters tırnak ve json ile başlasın), biçimi: {"isler":{"<masa>":{"gerekli":true,"talimat":"iş emri","belgeler":["bu masaya verilen kaynak belge veya bölüm, ör. İdari şartname, md. 7.4: anahtar personel"]}}}. Yönetim onaylayınca iş emirleri bu bloktan masalara dağıtılır. belgeler alanına tablodaki Kaynak belge sütununu kısa yaz (en fazla 6 satır). Bu işte gerekmeyen masayı "gerekli": false yap; masa id'leri: ${AG.filter(a=>!['koord','evrak'].includes(a.id)).map(a=>a.id).join(', ')}.`;
 const MAK_EK=`Masa: mak (Makine ve ekipman). Onay: Makine ikmal şefi.
 Kaynaklar: proje belgeleri (idari ve teknik şartname, sözleşme tasarısı, projeler/paftalar, metraj, iş programı) ve Google Drive klasörü "Makine ve Ekipman" (https://drive.google.com/drive/folders/1iDzT4PcTCOJnh5be-SntbHmehEWx8p-c; alt klasörler: Kazı–yükleme, Beton, Vinç–kaldırma, Dizinler, Diğer). Klasörde şirketin kendi makineleri ve tesisleri ile ortak firmaların makineleri var.
 İş akışı:
@@ -600,11 +618,11 @@ function sumHTML(){if(!PR)return`<h3 style="font-size:15px">Proje özeti</h3><p 
  return`<h3 style="font-size:15px">Proje özeti${e.surum?' · '+ST[e.st][0].toLocaleLowerCase('tr'):''}</h3>${e.surum?`<p class="small" style="margin:6px 0">${esc(e.ozet||'')}…</p><button type="button" data-open="evrak">Özetin tamamı</button>`:`<p class="small mute" style="margin:6px 0 0">${PR.okumaBitti?'Dosyalar okundu. "Hazır işleri çalıştır" ile evrak alım agent\'ını başlatın.':'Dosyalar okunuyor…'}</p>`}${dl}`}
 async function listele(sec){
  try{const l=await call('projeListesi');
-  $('prj').innerHTML='<option value="">Önceki görevlerden seçin</option>'+l.map(p=>`<option value="${esc(p.id)}">${esc(p.ad)} (başladı ${esc(p.tarih||'')}${p.durum?', '+esc(p.durum):''})</option>`).join('');
+  $('prj').innerHTML='<option value="">Önceki işlerden seçin</option>'+l.map(p=>`<option value="${esc(p.id)}">${esc(p.ad)} (başladı ${esc(p.tarih||'')}${p.durum?', '+esc(p.durum):''})</option>`).join('');
   let id=sec;if(!id){try{id=localStorage.getItem('gonucPrj')}catch(e){}}if(!id||!l.some(p=>p.id===id))id=l[0]?l[0].id:'';
   if(id){$('prj').value=id;await ac(id)}else{emptyS();render()}
  }catch(e){msg('Projeler okunamadı: '+(e.message||e),1)}}
-async function ac(id){PID=id;if(!id){emptyS();render();return}try{localStorage.setItem('gonucPrj',id)}catch(e){}
+async function ac(id){if(PID!==id&&$('win').open)$('win').close();PID=id;if(!id){emptyS();render();return}try{localStorage.setItem('gonucPrj',id)}catch(e){}
  msg('Proje açılıyor…');fromReal(await call('projeDurumu',id));msg('');render();okuDevam()}
 async function yenile(){if(!PID||[...RUNS].some(k=>k.startsWith(PID+'@'))||OKUYOR)return;try{fromReal(await call('projeDurumu',PID));render()}catch(e){}}
 async function okuDevam(){if(!PR||PR.okumaBitti||OKUYOR)return;OKUYOR=true;const pid=PID;
@@ -629,8 +647,8 @@ $('yeniX').onclick=$('yeniX2').onclick=()=>$('yeniWin').close();
 $('kGonder').onclick=async()=>{const t=$('kIs').value.trim();if(!t){msg('Koordinatöre verilecek işi yazın.',1);return}if(!PR){msg('Önce bir proje seçin veya yeni proje başlatın.',1);return}if(!PR.okumaBitti){msg('Dosyalar okunuyor; bitince koordinatör çalışabilir.',1);return}
  $('kGonder').disabled=true;try{fromReal(await call('gorevVer',PID,'koord',t,NAME));$('kIs').value='';render();openWin('koord');await calistir('koord')}catch(e){msg(e.message||String(e),1)}finally{$('kGonder').disabled=false}};
 $('upf').addEventListener('submit',async e=>{e.preventDefault();const ad=$('pad').value.trim(),u=$('drv').value.trim(),ym=t=>$('yeniMsg').textContent=t;
- if(!ad||!u){ym('Görevin adı ve Drive linki gerekli.');return}ym('Drive klasörü taranıyor…');msg('Drive klasörü taranıyor…');
- try{const id=await call('projeOlustur',ad,u,JB.map(x=>x.a),$('ekl').value.trim());$('pad').value='';$('drv').value='';$('ekl').value='';$('yeniWin').close();OTO=$('otoBasla').checked?id:'';await listele(id);otoKontrol()}catch(err){ym('Görev oluşturulamadı: '+(err.message||err));msg('Proje başlatılamadı: '+(err.message||err),1)}});
+ if(!ad||!u){ym('Adı ve Drive linki gerekli.');return}ym('Drive klasörü taranıyor…');msg('Drive klasörü taranıyor…');
+ try{const tur=($('upf').querySelector('input[name=tur]:checked')||{}).value||'İş',id=await call('projeOlustur',tur+': '+ad,u,JB.map(x=>x.a),$('ekl').value.trim());$('pad').value='';$('drv').value='';$('ekl').value='';const not=$('yNot').value.trim();$('yNot').value='';$('yeniWin').close();OTO=$('otoBasla').checked||not?{id,tur,not}:'';await listele(id);otoKontrol()}catch(err){ym('Oluşturulamadı: '+(err.message||err));msg('Proje başlatılamadı: '+(err.message||err),1)}});
 $('sumBox').addEventListener('click',async e=>{if(e.target.closest('[data-reread]')){try{fromReal(await call('hatalilariYenidenOku',PID));render();okuDevam()}catch(err){msg(err.message||String(err),1)}return}const b=e.target.closest('[data-open]');if(b)openWin(b.dataset.open)});
 let Z=1;
 function zoom(z,first){const st=$('stage'),cx=(st.scrollLeft+st.clientWidth/2)/st.scrollWidth,cy=(st.scrollTop+st.clientHeight/2)/st.scrollHeight;
@@ -655,7 +673,7 @@ use('dictation').then(x=>{cap.dict=x;micVis();if(!x)return;
 micVis();modeLine();
 function ctx(id){const a=AG.find(x=>x.id===id),v=agentView(a),jb=JB.find(x=>x.a===id);return{a,v,h:jb?NAME[jb.h]:'Yönetim',stage:ST[v.st][0]}}
 const icon=(id,c)=>`<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[id]}"/></svg>`;
-function openWin(id){if(!AG.find(x=>x.id===id)&&!HU.find(x=>x.id===id))return;if(W.dataset.id!==id)TAB='chat';W.dataset.id=id;$('chat').innerHTML='';(CHAT[id]||[]).forEach(m=>addMsg(m.role,m.content,false));fillWin();if(!W.open)W.showModal()}
+function openWin(id){if(!AG.find(x=>x.id===id)&&!HU.find(x=>x.id===id))return;if(W.dataset.id!==id)TAB='chat';W.dataset.id=id;$('chat').innerHTML='';(CHAT[PID+'@'+id]||[]).forEach(m=>addMsg(m.role,m.content,false));fillWin();if(!W.open)W.showModal()}
 function fillWin(){const id=W.dataset.id,a=AG.find(x=>x.id===id),h=HU.find(x=>x.id===id);
  $('wAv').innerHTML=icon(a?id:'hum','currentColor');$('wAv').className='wav'+(a?'':' h');
  if(a){const c=ctx(id),jb=JB.find(x=>x.a===id);$('wT').textContent=a.n;$('wR').textContent=a.r+' · '+DN[a.dp]+' · AI agent';
@@ -717,7 +735,7 @@ function drawKanal(){const id=W.dataset.id,ms=MENTORS[id]||[],s=PR&&PR.j[id];con
  (s&&s.notlar||[]).forEach(n=>L.push([n.tur==='not'?'mn':'ok',n.kim+(n.tur==='onay'?' · onay':n.tur==='geri'?' · düzeltme':' · fiziki personel'),n.metin||'Onaylandı.']));
  $('kmsgs').innerHTML=L.map(([k,w,t])=>`<div class="km ${k}">${w?`<b>${esc(w)}</b>`:''}${esc(t)}</div>`).join('');$('kmsgs').scrollTop=1e6;
  if($('kwho').options.length!==ms.length)$('kwho').innerHTML=ms.map(m=>`<option>${esc(m)}</option>`).join('')}
-function addMsg(role,text,store=true){const id=W.dataset.id;if(store)(CHAT[id]=CHAT[id]||[]).push({role,content:text});
+function addMsg(role,text,store=true){const id=W.dataset.id;if(store)(CHAT[PID+'@'+id]=CHAT[PID+'@'+id]||[]).push({role,content:text});
  const d=document.createElement('div');d.className='msg '+(role==='user'?'u':'a');d.textContent=text;
  if(role==='assistant'){const b=document.createElement('button');b.type='button';b.className='say';b.textContent='Sesli dinle';b.onclick=()=>speak(text);d.appendChild(b)}
  $('chat').appendChild(d);$('chat').scrollTop=1e6;return d}
@@ -738,7 +756,7 @@ async function answer(id,msgs){
  await new Promise(r=>setTimeout(r,500));return canned(id,msgs[msgs.length-1].content)}
 async function ask(q){q=q.trim();const id=W.dataset.id;if(!q||busy||!AG.find(x=>x.id===id))return;if(PR&&PR.j[id]&&PR.j[id].surum)try{await ciktiYukle(id)}catch(e){}busy=true;$('send').disabled=true;
  addMsg('user',q);$('q').value='';base='';const wait=addMsg('assistant','Düşünüyor…',false);wait.querySelector('.say').remove();
- let t;try{t=await answer(id,CHAT[id].slice(-10))}catch(e){t=canned(id,q)}
+ let t;try{t=await answer(id,CHAT[PID+'@'+id].slice(-10))}catch(e){t=canned(id,q)}
  wait.remove();addMsg('assistant',t);if($('autoSpeak').checked)speak(t);busy=false;$('send').disabled=false}
 function speak(t){t=String(t).slice(0,1900);if(cap.tts){cap.tts.speak(t,{language:'tr'}).catch(()=>webSpeak(t));return}webSpeak(t)}
 function webSpeak(t){try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';const v=s.getVoices().find(v=>/^tr/i.test(v.lang));if(v)u.voice=v;s.speak(u)}catch(e){}}
