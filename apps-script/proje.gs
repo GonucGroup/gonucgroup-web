@@ -1,0 +1,310 @@
+
+/* =====================================================================
+ * GERÇEK PROJE AKIŞI
+ * Proje klasörü: Drive'da "Gönüç Ofis · Projeler / <proje adı>"
+ *   durum.json  : işlerin durumu, notlar, olay akışı
+ *   metinler/   : işveren dosyalarından okunan metinler
+ *   ciktilar/   : her agent'ın çıktısı (.md), sürüm sürüm
+ * Agent hazırlar, insan onaylar: her çıktı "Kontrolde" bekler,
+ * onaylanınca bağlı işler açılır; geri gönderilirse notla yeniden çalışır.
+ * ===================================================================== */
+
+var PROJE_KOK_ADI = 'Gönüç Ofis · Projeler';
+var DAPI = 'https://www.googleapis.com/drive/v3/files/';
+var DOSYA_METIN_SINIRI = 60000;     // bir dosyadan alınan en fazla karakter
+var KAYNAK_METIN_SINIRI = 60000;    // agent'a verilen toplam kaynak metin (Komut dosyası özelliği KAYNAK_SINIRI ile büyütülebilir)
+var AJAN_MAX_TOKEN = 6000;
+
+function guard_() { if (!isAllowed_()) throw new Error('Bu işlem için yetkiniz yok.'); }
+function simdi_() { return Utilities.formatDate(new Date(), 'Europe/Istanbul', 'dd.MM.yyyy HH:mm'); }
+function kim_() { return String(Session.getActiveUser().getEmail() || ''); }
+
+function kokKlasor_() {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('PROJE_KLASOR_ID');
+  if (id) { try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
+  var it = DriveApp.getFoldersByName(PROJE_KOK_ADI);
+  var k = it.hasNext() ? it.next() : DriveApp.createFolder(PROJE_KOK_ADI);
+  props.setProperty('PROJE_KLASOR_ID', k.getId());
+  return k;
+}
+function altKlasor_(ust, ad) { var it = ust.getFoldersByName(ad); return it.hasNext() ? it.next() : ust.createFolder(ad); }
+function dosyaYaz_(klasor, ad, metin, mime) {
+  var it = klasor.getFilesByName(ad);
+  if (it.hasNext()) { var f = it.next(); f.setContent(metin); return f; }
+  return klasor.createFile(ad, metin, mime || MimeType.PLAIN_TEXT);
+}
+function dosyaOkuAd_(klasor, ad) { var it = klasor.getFilesByName(ad); return it.hasNext() ? it.next().getBlob().getDataAsString() : ''; }
+
+function durumOku_(pid) { return JSON.parse(dosyaOkuAd_(DriveApp.getFolderById(pid), 'durum.json') || '{}'); }
+function durumYaz_(pid, d) { dosyaYaz_(DriveApp.getFolderById(pid), 'durum.json', JSON.stringify(d), 'application/json'); }
+function degistir_(pid, fn) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { var d = durumOku_(pid); fn(d); d.log = (d.log || []).slice(0, 200); durumYaz_(pid, d); return d; }
+  finally { lock.releaseLock(); }
+}
+function olay_(d, metin) { (d.log = d.log || []).unshift([simdi_(), metin]); }
+
+function driveIdAl_(url) {
+  var s = String(url || '').trim();
+  var m = s.match(/\/folders\/([a-zA-Z0-9_-]{10,})/) || s.match(/\/d\/([a-zA-Z0-9_-]{10,})/) ||
+          s.match(/[?&]id=([a-zA-Z0-9_-]{10,})/) || s.match(/^([a-zA-Z0-9_-]{20,})$/);
+  if (!m) throw new Error('Drive linki tanınmadı. Klasör veya dosya linkini yapıştırın.');
+  return m[1];
+}
+function api_(method, url, body) {
+  var o = { method: method, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true };
+  if (body) { o.contentType = 'application/json'; o.payload = JSON.stringify(body); }
+  var r = UrlFetchApp.fetch(url, o);
+  if (r.getResponseCode() >= 300) throw new Error('Drive ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
+  return r;
+}
+
+/* ---------- proje listesi ve açma ---------- */
+function projeListesi() {
+  guard_();
+  var it = kokKlasor_().getFolders(), out = [];
+  while (it.hasNext()) {
+    var f = it.next();
+    try { var d = JSON.parse(dosyaOkuAd_(f, 'durum.json') || 'null'); if (d) out.push({ id: f.getId(), ad: d.ad, tarih: d.tarih, url: f.getUrl() }); } catch (e) {}
+  }
+  return out.sort(function (a, b) { return a.tarih < b.tarih ? 1 : -1; });
+}
+function projeDurumu(pid) { guard_(); var d = durumOku_(pid); d.klasorUrl = DriveApp.getFolderById(pid).getUrl(); return d; }
+
+/** Yeni proje: Drive linkindeki dosyaları listeler (okuma ayrı ayrı yapılır). */
+function projeOlustur(ad, url, isler) {
+  guard_();
+  ad = String(ad || '').trim().slice(0, 120); if (!ad) throw new Error('Proje adı yazın.');
+  var id = driveIdAl_(url), dosyalar = [];
+  var topla = function (klasor, yol, derinlik) {
+    var fi = klasor.getFiles();
+    while (fi.hasNext() && dosyalar.length < 80) { var f = fi.next(); dosyalar.push({ id: f.getId(), ad: yol + f.getName(), mt: f.getMimeType(), boy: f.getSize(), durum: 'bekliyor' }); }
+    if (derinlik < 3) { var ki = klasor.getFolders(); while (ki.hasNext()) { var k = ki.next(); topla(k, yol + k.getName() + '/', derinlik + 1); } }
+  };
+  try { topla(DriveApp.getFolderById(id), '', 0); }
+  catch (e) { var f = DriveApp.getFileById(id); dosyalar.push({ id: f.getId(), ad: f.getName(), mt: f.getMimeType(), boy: f.getSize(), durum: 'bekliyor' }); }
+  if (!dosyalar.length) throw new Error('Linkte dosya bulunamadı.');
+
+  var klasor = kokKlasor_().createFolder(ad + ' · ' + simdi_().replace(/[:.]/g, '-'));
+  altKlasor_(klasor, 'metinler'); altKlasor_(klasor, 'ciktilar');
+  var j = {};
+  (isler || []).forEach(function (a) { j[a] = { st: 'b', surum: 0, notlar: [] }; });
+  var d = { ad: ad, url: url, kaynakId: id, olusturan: kim_(), tarih: simdi_(), dosyalar: dosyalar, j: j, log: [] };
+  olay_(d, 'İş Geliştirme: "' + ad + '" projesi alındı, ' + dosyalar.length + ' dosya bulundu (' + kim_() + ').');
+  durumYaz_(klasor.getId(), d);
+  return klasor.getId();
+}
+
+/** Bir işveren dosyasını metne çevirir ve metinler/ klasörüne yazar. */
+function dosyaOku(pid, fid) {
+  guard_();
+  var klasor = DriveApp.getFolderById(pid), f = DriveApp.getFileById(fid), metin = null, not = '';
+  try { metin = dosyaMetni_(f, klasor); } catch (e) { not = String(e.message || e).slice(0, 200); }
+  if (metin) {
+    metin = metin.replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+    if (metin.length > DOSYA_METIN_SINIRI) { metin = metin.slice(0, DOSYA_METIN_SINIRI); not = 'ilk ' + DOSYA_METIN_SINIRI + ' karakter alındı'; }
+    dosyaYaz_(altKlasor_(klasor, 'metinler'), fid + '.txt', metin);
+  }
+  var d = degistir_(pid, function (d) {
+    d.dosyalar.forEach(function (x) {
+      if (x.id !== fid) return;
+      x.durum = metin ? 'okundu' : (not ? 'hata' : 'atlandi'); x.karakter = metin ? metin.length : 0;
+      x.not = not || (metin ? '' : 'Bu dosya türü okunamıyor (çizim veya arşiv olabilir).');
+    });
+    if (d.dosyalar.every(function (x) { return x.durum !== 'bekliyor'; }) && !d.okumaBitti) {
+      d.okumaBitti = 1;
+      var n = d.dosyalar.filter(function (x) { return x.durum === 'okundu'; }).length;
+      olay_(d, 'Evrak alım: ' + n + ' / ' + d.dosyalar.length + ' dosya okundu. Evrak ve özet işi başlayabilir.');
+    }
+  });
+  return d;
+}
+
+function dosyaMetni_(file, projeKlasor) {
+  var mt = file.getMimeType(), id = file.getId();
+  if (mt === MimeType.GOOGLE_DOCS || mt === MimeType.GOOGLE_SLIDES) return api_('get', DAPI + id + '/export?mimeType=text/plain').getContentText();
+  if (mt === MimeType.GOOGLE_SHEETS) return tabloMetni_(id);
+  if (/^text\/|json|xml|csv/.test(mt)) return file.getBlob().getDataAsString();
+  var hedef = null;
+  if (mt === MimeType.PDF || /^image\//.test(mt) || /wordprocessing|msword|rtf|opendocument\.text/.test(mt)) hedef = 'application/vnd.google-apps.document';
+  else if (/spreadsheet|ms-excel|opendocument\.spreadsheet/.test(mt)) hedef = 'application/vnd.google-apps.spreadsheet';
+  if (!hedef) return null;
+  var metin = '';
+  try {
+    var kopya = JSON.parse(api_('post', DAPI + id + '/copy?fields=id&ocrLanguage=tr', { name: 'gonuc-gecici', mimeType: hedef, parents: [projeKlasor.getId()] }).getContentText());
+    try { metin = hedef.indexOf('document') > 0 ? api_('get', DAPI + kopya.id + '/export?mimeType=text/plain').getContentText() : tabloMetni_(kopya.id); }
+    finally { try { api_('delete', DAPI + kopya.id); } catch (e) {} }
+  } catch (e) { if (mt !== MimeType.PDF) throw e; }
+  // Taranmış veya çizim ağırlıklı PDF'te metin azsa Claude belgeyi kendisi okur.
+  if (mt === MimeType.PDF && metin.replace(/\s/g, '').length < 300 && file.getSize() < 3 * 1024 * 1024) {
+    metin = claudePdfOku_(file);
+  }
+  return metin;
+}
+function tabloMetni_(id) {
+  var bilgi = JSON.parse(api_('get', 'https://sheets.googleapis.com/v4/spreadsheets/' + id + '?fields=sheets.properties(sheetId,title)').getContentText());
+  return (bilgi.sheets || []).slice(0, 15).map(function (s) {
+    var csv = api_('get', 'https://docs.google.com/spreadsheets/d/' + id + '/export?format=csv&gid=' + s.properties.sheetId).getContentText();
+    return '### Sayfa: ' + s.properties.title + '\n' + csv;
+  }).join('\n\n');
+}
+function claudePdfOku_(file) {
+  var b64 = Utilities.base64Encode(file.getBlob().getBytes());
+  return claude_('Sen bir inşaat ihale dosyası okuyucususun. Belgedeki bilgiyi eksiksiz ve düzenli metne çevir.', [{
+    role: 'user', content: [
+      { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b64 } },
+      { type: 'text', text: 'Bu belgenin içeriğini Türkçe düz metin olarak çıkar: başlıklar, tüm şartlar, tarihler, tutarlar, tablolar (satır satır), pafta adları ve ölçüler. Yorum ekleme.' }
+    ]
+  }], 8000);
+}
+
+/* ---------- Claude çağrısı ---------- */
+function claude_(system, messages, maxTokens) {
+  var props = PropertiesService.getScriptProperties();
+  var key = props.getProperty('CLAUDE_API_KEY');
+  if (!key) throw new Error('CLAUDE_API_KEY tanımlı değil.');
+  checkLimits_();
+  var res, code, body;
+  for (var deneme = 0; deneme < 3; deneme++) {
+    res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+      payload: JSON.stringify({ model: props.getProperty('CLAUDE_MODEL') || DEFAULT_MODEL, max_tokens: maxTokens || AJAN_MAX_TOKEN, system: system, messages: messages })
+    });
+    code = res.getResponseCode(); body = JSON.parse(res.getContentText() || '{}');
+    if (code !== 429 && code !== 529) break;
+    Utilities.sleep(25000); // hız sınırı: biraz bekleyip yeniden dene
+  }
+  if (code !== 200) { console.error('Claude API hatası', code, res.getContentText()); throw new Error('Agent çalışamadı (' + code + '): ' + ((body.error && body.error.message) || '').slice(0, 160)); }
+  return (body.content || []).map(function (b) { return b.text || ''; }).join('').trim();
+}
+
+/* ---------- agent çalıştırma ---------- */
+function kaynakMetin_(pid, d) {
+  var mk = altKlasor_(DriveApp.getFolderById(pid), 'metinler'), parca = [], top = 0;
+  var SINIR = Number(PropertiesService.getScriptProperties().getProperty('KAYNAK_SINIRI')) || KAYNAK_METIN_SINIRI;
+  d.dosyalar.forEach(function (x) {
+    if (x.durum !== 'okundu' || top >= SINIR) return;
+    var t = dosyaOkuAd_(mk, x.id + '.txt').slice(0, SINIR - top); top += t.length;
+    parca.push('=== BELGE: ' + x.ad + ' ===\n' + t);
+  });
+  var okunmayan = d.dosyalar.filter(function (x) { return x.durum !== 'okundu'; }).map(function (x) { return x.ad; });
+  return parca.join('\n\n') + (okunmayan.length ? '\n\n=== OKUNAMAYAN DOSYALAR (yalnız adları) ===\n' + okunmayan.join('\n') : '');
+}
+function cikti_(pid, ajan) {
+  var c = altKlasor_(DriveApp.getFolderById(pid), 'ciktilar');
+  return dosyaOkuAd_(c, ajan + '.md');
+}
+function ciktiGetir(pid, ajan) { guard_(); return cikti_(pid, ajan); }
+
+/**
+ * Bir agent'ı çalıştırır. tanim: {id,n,d,in,out,birim,dep:[{id,n}],kontrol}
+ * Çıktı ciktilar/<id>.md dosyasına yazılır, iş "Kontrolde" olur.
+ */
+function ajanCalistir(pid, tanim) {
+  guard_();
+  var d = durumOku_(pid), id = tanim.id, is = d.j[id];
+  if (!is) throw new Error('Bu iş projede yok.');
+  if (is.st === 't') throw new Error('Bu iş zaten onaylandı.');
+  if (!d.okumaBitti) throw new Error('Önce dosyaların okunması bitmeli.');
+  var eksik = (tanim.dep || []).filter(function (x) { return x.id !== 'in' && d.j[x.id] && d.j[x.id].st !== 't' && d.j[x.id].st !== 'x'; });
+  if (eksik.length) throw new Error('Önce şu işler onaylanmalı: ' + eksik.map(function (x) { return x.n; }).join(', '));
+  degistir_(pid, function (d) { d.j[id].st = 'c'; olay_(d, tanim.n + ' işe başladı.'); });
+
+  try {
+    var kaynak = kaynakMetin_(pid, d);
+    var girdiler = (tanim.dep || []).filter(function (x) { return x.id !== 'in' && d.j[x.id] && d.j[x.id].st === 't'; })
+      .map(function (x) { return '=== ' + x.n + ' ÇIKTISI (onaylı) ===\n' + cikti_(pid, x.id); });
+    if (id !== 'evrak' && d.j.evrak && d.j.evrak.st === 't' && !(tanim.dep || []).some(function (x) { return x.id === 'evrak'; }))
+      girdiler.unshift('=== Evrak alım ve özet ÇIKTISI (onaylı) ===\n' + cikti_(pid, 'evrak'));
+    var notlar = (is.notlar || []).filter(function (n) { return n.tur !== 'onay'; });
+    var onceki = is.surum ? cikti_(pid, id) : '';
+
+    var sistem = [
+      { type: 'text', text: 'Gönüç Grup inşaat şirketinin Dijital Ofis 2.0 platformu. Proje: "' + d.ad + '". Aşağıda işverenden gelen ihale/proje dosyalarının metni var. Yalnızca bu belgelerdeki bilgiye dayan; belgede olmayan rakam, fiyat, miktar uydurma; bulamadığını "belgede yok" diye yaz ve soru olarak listele. Her önemli bilgide hangi belgeden geldiğini parantez içinde yaz.\n\n' + kaynak,
+        cache_control: { type: 'ephemeral' } },
+      { type: 'text', text: 'Senin rolün: "' + tanim.n + '" agent\'ı (' + tanim.birim + ' birimi). Görevin: ' + tanim.d + ' Girdilerin: ' + tanim.in + '. Teslim ettiğin: ' + tanim.out + '. Çıktını ' + tanim.kontrol + ' kontrol edip onaylayacak; karar insanındır.\n' +
+        'Çıktıyı Türkçe, Markdown olarak yaz: kısa başlıklar, gerektiğinde tablo. Sonunda iki bölüm olsun: "## Eksik ve belirsizlikler" ve "## Sonraki masaya not". Gereksiz giriş cümlesi yazma.' +
+        (tanim.ek ? '\n' + tanim.ek : '') }
+    ];
+    var talep = [];
+    if (is.talimat) talep.push('Koordinatörün bu iş için talimatı: ' + is.talimat);
+    if (girdiler.length) talep.push(girdiler.join('\n\n'));
+    if (onceki && notlar.length) talep.push('=== SENİN ÖNCEKİ ÇIKTIN ===\n' + onceki + '\n\n=== KONTROL EDEN VE DANIŞMAN NOTLARI ===\n' +
+      notlar.map(function (n) { return '- ' + n.kim + ' (' + n.tarih + '): ' + n.metin; }).join('\n') + '\n\nNotlara göre çıktını düzelt ve tamamını yeniden yaz.');
+    else if (notlar.length) talep.push('=== DANIŞMAN NOTLARI ===\n' + notlar.map(function (n) { return '- ' + n.kim + ': ' + n.metin; }).join('\n'));
+    talep.push('İşini şimdi yap ve çıktını teslim et.');
+
+    var metin = claude_(sistem, [{ role: 'user', content: talep.join('\n\n') }], AJAN_MAX_TOKEN);
+    var surum = (is.surum || 0) + 1;
+    var c = altKlasor_(DriveApp.getFolderById(pid), 'ciktilar');
+    var dosya = dosyaYaz_(c, id + '.md', metin, 'text/markdown');
+    dosyaYaz_(c, id + ' · sürüm ' + surum + '.md', metin, 'text/markdown');
+
+    var plan = null;
+    if (id === 'koord') plan = planAyikla_(metin);
+    return degistir_(pid, function (d) {
+      var s = d.j[id]; s.st = 'k'; s.surum = surum; s.dosyaUrl = dosya.getUrl(); s.ozet = metin.slice(0, 300); s.zaman = simdi_();
+      if (plan) s.plan = plan;
+      olay_(d, tanim.n + ' bitirdi (sürüm ' + surum + '), ' + tanim.kontrol + ' onayına gönderdi.');
+    });
+  } catch (e) {
+    degistir_(pid, function (d) { d.j[id].st = 'b'; d.j[id].hata = String(e.message || e).slice(0, 300); olay_(d, tanim.n + ' çalışamadı: ' + d.j[id].hata); });
+    throw e;
+  }
+}
+
+/** Koordinatör çıktısının sonundaki JSON planı okur: {"isler":{"ajanId":{"gerekli":true,"talimat":"..."}}} */
+function planAyikla_(metin) {
+  var m = metin.match(/```json\s*([\s\S]*?)```/);
+  if (!m) return null;
+  try { return JSON.parse(m[1]); } catch (e) { return null; }
+}
+
+/** İnsan onayı. Koordinatör onaylanınca planı işlere uygular. */
+function isOnayla(pid, ajan, not, adlar) {
+  guard_();
+  return degistir_(pid, function (d) {
+    var s = d.j[ajan]; if (!s || s.st !== 'k') throw new Error('Bu iş onay beklemiyor.');
+    s.st = 't'; s.hata = '';
+    s.notlar.push({ tur: 'onay', kim: kim_(), tarih: simdi_(), metin: String(not || '').slice(0, 1000) });
+    olay_(d, (adlar && adlar[ajan] || ajan) + ' onaylandı (' + kim_() + ')' + (not ? ': ' + not : '.'));
+    if (ajan === 'koord' && s.plan && s.plan.isler) {
+      var atla = [];
+      Object.keys(s.plan.isler).forEach(function (k) {
+        var p = s.plan.isler[k], h = d.j[k]; if (!h || h.st === 't') return;
+        if (p.talimat) h.talimat = String(p.talimat).slice(0, 1500);
+        if (p.gerekli === false && h.st === 'b' && k !== 'idok') { h.st = 'x'; atla.push(adlar && adlar[k] || k); }
+      });
+      olay_(d, 'Koordinatör planı uygulandı: birimlere talimatlar gitti.' + (atla.length ? ' Bu işte gerekmeyenler: ' + atla.join(', ') + '.' : ''));
+    }
+  });
+}
+function isGeriGonder(pid, ajan, not, adlar) {
+  guard_();
+  not = String(not || '').trim(); if (!not) throw new Error('Neyin düzeltileceğini yazın.');
+  return degistir_(pid, function (d) {
+    var s = d.j[ajan]; if (!s || (s.st !== 'k' && s.st !== 't')) throw new Error('Bu iş geri gönderilemez.');
+    s.st = 'b'; s.rv = (s.rv || 0) + 1;
+    s.notlar.push({ tur: 'geri', kim: kim_(), tarih: simdi_(), metin: not.slice(0, 1500) });
+    olay_(d, (adlar && adlar[ajan] || ajan) + ' düzeltmeye geri gönderildi (' + kim_() + '): ' + not);
+  });
+}
+/** Danışman / fiziki personel notu: agent bir sonraki çalışmasında dikkate alır. */
+function notEkle(pid, ajan, kimAdi, metin) {
+  guard_();
+  metin = String(metin || '').trim(); if (!metin) throw new Error('Not boş.');
+  return degistir_(pid, function (d) {
+    var s = d.j[ajan]; if (!s) throw new Error('Bu iş projede yok.');
+    s.notlar.push({ tur: 'not', kim: String(kimAdi || kim_()).slice(0, 60), tarih: simdi_(), metin: metin.slice(0, 1500) });
+  });
+}
+/** Koordinatörün atladığı bir işi yeniden açar. */
+function isAc(pid, ajan) {
+  guard_();
+  return degistir_(pid, function (d) { if (d.j[ajan] && d.j[ajan].st === 'x') { d.j[ajan].st = 'b'; olay_(d, ajan + ' işi yeniden açıldı.'); } });
+}
+
+/** Editörde elle deneme: izinleri açar. */
+function testProje() { console.log(kokKlasor_().getUrl()); }

@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gönüç Ofis 2.0</title>
+<meta name="claude:search" content="Gönüç Ofis 2.0: yapay zekâ agent'larıyla çalışan dijital ofis ve ihale hazırlık platformunun canlı görünümü. Üç boyutlu bir ofis katında her agent'ın masası, ekranında işinin aşaması ve teknik ofisin cam odasındaki insan kontrol masaları görünür; işveren dosyası girişten alınır, masalara dağılır ve fiyat ile ihale dokümanı masalarında toplanır. Üstteki durum çubuğu aktif ihaleyi, aşamayı, teslim tarihini ve onay bekleyen işleri gösterir; bir masaya dokununca açılan pencerede agent ile yazılı veya sesli soru-cevap yapılır. Örnek verilerle çalışan kurumsal bir demo, iş akışı ve kontrol paneli.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f6f4,#0b0f0d);--ink:light-dark(#0e1512,#e8efeb);--mute:light-dark(#5a6660,#97a69e);--line:light-dark(#dde3df,#22302a);
+--card:light-dark(#ffffff,#121a16);--g:#00a862;--gd:#008a50;--chk:#e8930c;--run:#00a862;--wait:#9aa4a0;--done:light-dark(#1b2621,#dfe9e3);
+--top:#0e1512;
+/* sahne */
+--wallA:light-dark(#eef0ed,#1a2420);--wallB:light-dark(#e2e6e2,#141c19);--wallCap:light-dark(#ffffff,#26332d);
+--floor:light-dark(#dcd8d0,#1a1f1c);--floor2:light-dark(#d3cec4,#161b18);--tile:light-dark(rgba(0,0,0,.05),rgba(255,255,255,.04));
+--zone:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.035));--zl:light-dark(rgba(14,21,18,.2),rgba(232,239,235,.14));
+--dTop:light-dark(#c9a77c,#7a6247);--dL:light-dark(#a8875e,#5e4a35);--dR:light-dark(#b8966b,#6b5640);
+--mon:#151b18;--chair:light-dark(#3a4440,#2a322e);--plate:light-dark(#ffffff,#16201b);--sky1:light-dark(#cfe6f5,#1d3346);--sky2:light-dark(#f4f9fc,#0f1d29)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.08;margin:0}
+h2{font-size:clamp(24px,3vw,34px);margin-bottom:12px}h3{font-size:17px}
+.pad{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1380px;margin:0 auto}
+/* üst şerit */
+.top{background:var(--top);color:#e8efeb;padding-block:14px}
+.brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{width:40px;height:40px;border-radius:10px;background:var(--g);display:grid;place-items:center;flex:none}
+.brand h1{font-size:clamp(22px,3vw,30px)}
+.brand small{display:block;font:400 14px Inter,sans-serif;color:#97a69e;margin-top:2px}
+.demo{margin-left:auto;font-size:13px;border:1px solid #2f4038;color:#b9c7bf;padding:4px 10px;border-radius:99px}
+.status{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(4,minmax(0,1fr));gap:1px;background:#22302a;border-radius:12px;overflow:hidden;margin-top:14px}
+.status>div{background:#141d19;padding:10px 14px}
+.status span{display:block;font-size:13px;color:#97a69e}
+.status b{display:block;font:600 18px/1.25 "Space Grotesk",sans-serif;color:#fff}
+.status .big{font-size:26px}
+.status .warn b{color:#f5b347}
+.prog{height:6px;background:#22302a;border-radius:4px;margin-top:6px;overflow:hidden}.prog i{display:block;height:100%;background:var(--g);transition:width .5s}
+@media(max-width:860px){.status{grid-template-columns:repeat(2,minmax(0,1fr))}.status>div:first-child{grid-column:1/-1}}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:12px;background:var(--card);border-bottom:1px solid var(--line)}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--g);border-color:var(--g);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+button:disabled{opacity:.5}
+.sep{flex:1}
+.zoom button{min-width:44px;padding:0 10px}
+/* giriş */
+.intake{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px;padding-block:14px}
+@media(max-width:860px){.intake{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.box label{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+.r{display:flex;gap:8px}
+.r input{flex:1;font:16px Inter,sans-serif;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.ok{font-size:13px;margin-top:6px;color:var(--gd)}
+.sum{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:2px 10px;font-size:14px;margin:4px 0 0}
+.sum dt{color:var(--mute)}.sum dd{margin:0}
+.mute{color:var(--mute)}.small{font-size:13px}
+.crumb{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px;margin:0 0 10px}.crumb button{min-height:40px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);padding-bottom:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+/* sahne */
+.stage{overflow:auto;border-radius:16px;border:1px solid var(--line);background:linear-gradient(180deg,var(--sky2),var(--bg));-webkit-overflow-scrolling:touch;position:relative}
+#scene{display:block;width:100%;height:auto;touch-action:pan-x pan-y pinch-zoom}
+#scene text{font-family:Inter,sans-serif}
+.desk{cursor:pointer}
+.desk:hover .plate rect.pl{stroke:var(--g)}
+.desk:focus{outline:none}.desk:focus-visible .plate rect.pl{stroke:var(--g);stroke-width:3}
+.flow0{fill:none;stroke:var(--zl);stroke-width:2;stroke-dasharray:3 7}
+.flow1{fill:none;stroke:var(--g);stroke-width:3;stroke-dasharray:12 9;animation:fl 1.1s linear infinite}
+.flow2{fill:none;stroke:var(--g);stroke-width:2;opacity:.45}
+@keyframes fl{to{stroke-dashoffset:-21}}
+.ln{animation:bl 1.2s ease-in-out infinite alternate}@keyframes bl{from{opacity:.3}to{opacity:1}}
+.halo{animation:hl 2.4s ease-in-out infinite alternate}@keyframes hl{from{opacity:.25}to{opacity:.6}}
+/* alt */
+.lower{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;padding-block:22px}
+@media(max-width:900px){.lower{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;padding:4px 6px;border-bottom:1px solid var(--line)}
+td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}tbody tr:hover td{background:light-dark(#f0f5f2,#17221d)}
+.badge{display:inline-flex;align-items:center;gap:5px;font-weight:600;font-size:13px;white-space:nowrap}
+#log{list-style:none;margin:0;padding:0;font-size:14px;max-height:420px;overflow:auto}
+#log li{padding:6px 0;border-bottom:1px solid var(--line)}
+#log li b{font-weight:600;color:var(--mute);margin-right:6px}
+.how{padding-block:10px 40px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:10px}
+.step{border-top:3px solid var(--g);padding-top:10px}.step h3{margin-bottom:6px}.step p{margin:0;font-size:15px;color:var(--mute)}
+footer{background:var(--top);color:#97a69e;font-size:14px;padding-block:18px}
+/* pencere */
+dialog#win{width:min(600px,calc(100vw - 20px));max-height:calc(100dvh - 20px);border:0;border-radius:18px;padding:0;background:var(--card);color:var(--ink);box-shadow:0 30px 90px rgba(0,0,0,.45);overflow:auto}
+dialog#win::backdrop{background:rgba(8,14,11,.62)}
+.wh{display:flex;gap:14px;align-items:center;padding:16px;background:var(--top);color:#e8efeb;position:sticky;top:0;z-index:1}
+.wh h3{font-size:22px}.wh .mute{color:#97a69e}
+.wav{width:52px;height:52px;border-radius:14px;background:#1d2a24;display:grid;place-items:center;flex:none;color:var(--g)}
+.wav.h{color:var(--chk)}
+.x{background:transparent;color:#e8efeb;border:0;font-size:22px;min-width:44px;padding:0}
+.wb{padding:14px 16px 18px}
+.wst{display:flex;align-items:center;gap:8px;font-weight:600}.wst .prog{flex:1;margin:0;background:var(--line)}
+.info{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:5px 10px;margin:12px 0;font-size:15px}.info dt{color:var(--mute);font-size:14px}.info dd{margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.chips button{min-height:36px;font-size:14px;padding:0 12px;border-radius:99px}
+#chat{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto;margin-bottom:10px}
+.msg{padding:9px 12px;border-radius:14px;max-width:88%;font-size:15px;white-space:pre-wrap}
+.msg.u{align-self:flex-end;background:var(--g);color:#fff}
+.msg.a{align-self:flex-start;background:light-dark(#eef3f0,#1a2520)}
+.msg .say{display:block;margin-top:6px;min-height:32px;font-size:13px;padding:0 10px;background:transparent}
+#ask{display:flex;gap:8px}#ask input{flex:1;font:16px Inter,sans-serif;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#ask .ic{padding:0 12px}#ask .ic.rec{background:#d93d42;border-color:#d93d42;color:#fff}
+.tabs{display:flex;gap:6px;margin:4px 0 10px}.tabs button{flex:1;min-height:40px;font-size:14px}
+.kmsgs{display:flex;flex-direction:column;gap:8px;max-height:330px;overflow:auto;margin-bottom:10px}
+.km{padding:9px 12px;border-radius:12px;font-size:15px;max-width:92%}.km b{display:block;font-size:13px;margin-bottom:2px}
+.km.ag{background:light-dark(#eaf7f0,#13261d);border:1px solid light-dark(#bfe6d1,#1f4a35)}.km.mn{align-self:flex-end;background:light-dark(#fff4e2,#2d2412);border:1px solid light-dark(#f3d29a,#5a4318)}
+.km.ok{align-self:center;background:transparent;color:var(--gd);font-weight:600;font-size:14px}
+.kf{display:flex;gap:8px;flex-wrap:wrap}.kf select,.kf input{font:16px Inter,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}.kf input{flex:1 1 180px}
+.auto{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:10px}.auto input{width:20px;height:20px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+.isp{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.isp textarea,.kf textarea{width:100%;box-sizing:border-box;font:15px Inter,sans-serif;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.isp .ib{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.isp details{margin-top:12px}.isp summary{cursor:pointer;font-weight:600}
+.cikti{white-space:pre-wrap;font:14px/1.5 Inter,sans-serif;max-height:55vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
+.flist{margin:6px 0 0;padding-left:18px;font-size:13px;max-height:180px;overflow:auto}
+.err{color:#b3261e}
+#prj{font:15px Inter,sans-serif;min-height:40px;border-radius:10px;border:1px solid var(--line);padding:0 8px;max-width:340px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top pad">
+ <div class="wrap">
+  <div class="brand">
+   <div class="logo" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 20V9l9-5 9 5v11"/><path d="M9 20v-6h6v6"/></svg></div>
+   <div><h1>Gönüç Ofis 2.0</h1><small>Fiziki Ofis 1.0 · Dijital Ofis 2.0</small></div>
+   <span class="demo">Canlı · gerçek projeler</span>
+  </div>
+  <p style="margin:10px 0 0;color:#b9c7bf;max-width:86ch">Şirketin tamamı birimlere ayrılmış tek bir dijital bina. İlk açılan birim İş Geliştirme: gelen projeyi alır, İhale, Teknik Ofis, Finans, Makine İkmal ve İnsan Kaynakları birimlerinden gerekenleri ister, hepsini ihale dosyasında toplar. Agent'lar hazırlar, insanlar onaylar.</p>
+  <div class="status" id="status"></div>
+ </div>
+</header>
+<div class="ctrl pad" role="toolbar" aria-label="Proje">
+ <label for="prj" class="small">Proje</label> <select id="prj"><option value="">Proje seçin</option></select>
+ <button id="yenile">Yenile</button>
+ <button id="calistir" class="pri">Hazır işleri çalıştır</button>
+ <span id="calst" class="small" aria-live="polite"></span>
+ <span class="sep"></span>
+ <span class="zoom"><button id="zo" aria-label="Uzaklaştır">−</button> <button id="zf">Sığdır</button> <button id="zi" aria-label="Yakınlaştır">+</button></span>
+</div>
+<main class="pad">
+ <div class="wrap">
+  <div class="intake">
+   <div class="box"><form id="upf"><label for="pad">İş Geliştirme · yeni proje</label><div class="r"><input id="pad" placeholder="Proje adı (ör. MEB ilkokul, 16 derslik)"></div><div class="r" style="margin-top:6px"><input id="drv" placeholder="İşveren dosyalarının Google Drive klasör linki"><button class="pri">Projeyi başlat</button></div></form><div id="upst" class="small mute" style="margin-top:6px"></div></div>
+   <div class="box" id="sumBox"></div>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div id="crumb" class="crumb"></div>
+  <div class="stage" id="stage"><svg id="scene" viewBox="-560 -190 1580 980" role="img" aria-label="Gönüç Ofis 2.0 binası: birimler, masalar ve birimler arası talepler"></svg></div>
+  <p class="small mute" style="margin:8px 0 0">Bir birime dokunun, içine girin. İçeride bir masaya dokunun: agent'ın işi açılır, ona soru sorabilirsiniz. Telefonda + ile yakınlaştırıp kaydırabilirsiniz.</p>
+  <div class="lower">
+   <div class="panel"><h3 style="margin-bottom:8px">İş listesi</h3>
+    <table class="stack" id="jobs"><thead><tr><th>İş</th><th>Agent</th><th>Aşama</th><th>Kontrol eden</th></tr></thead><tbody></tbody></table></div>
+   <div class="panel"><h3 style="margin-bottom:6px">Olay akışı</h3><ul id="log"></ul></div>
+  </div>
+ </div>
+</main>
+<section class="how pad" id="kurulum">
+ <div class="wrap">
+  <h2>Gerçek bir proje nasıl yürür</h2>
+  <p style="max-width:70ch;margin:0">Agent'lar Claude ile çalışır, yalnızca verdiğiniz belgelere dayanır. Her çıktıyı bir insan onaylar ya da notla geri gönderir.</p>
+  <div class="steps">
+   <div class="step"><h3>1. Proje girişi</h3><p>İşveren dosyalarını bir Drive klasörüne koyun, proje adını ve klasör linkini girin. PDF, Word, Excel ve Google dosyaları metne çevrilir.</p></div>
+   <div class="step"><h3>2. Evrak ve özet</h3><p>Evrak alım agent'ı tüm belgeleri okur: proje özeti, şartlar, eksik ve çelişkili belgeler. Yönetim onaylar.</p></div>
+   <div class="step"><h3>3. Koordinatör planı</h3><p>Koordinatör özeti okur, hangi birimden ne isteneceğini yazar, her agent'a projeye özel talimat verir, gereksiz işleri kapatır.</p></div>
+   <div class="step"><h3>4. Birimler çalışır</h3><p>İhale, Teknik Ofis, Finans, Makine İkmal ve İK agent'ları talimatı, belgeleri ve önceki masaların onaylı çıktısını alıp kendi işini yapar.</p></div>
+   <div class="step"><h3>5. İnsan kontrolü</h3><p>Her çıktı kontrol edenin masasına düşer. Onaylanınca bağlı işler açılır; düzeltme notuyla geri gönderilirse agent notu okuyup yeniden yazar.</p></div>
+   <div class="step"><h3>6. İhale dosyası</h3><p>Maliyet, fiyat seçenekleri, teminat, kadro ve ekipman ihale dosyası agent'ında toplanır. Son fiyat ve imza yönetimdedir.</p></div>
+  </div>
+  <p class="small mute" style="margin-top:18px">Tüm çıktılar Drive'da "Gönüç Ofis · Projeler" klasöründe sürüm sürüm saklanır. Çizimlerden (DWG, taranmış pafta) metraj henüz sınırlıdır; agent bunu eksik olarak yazar.</p>
+ </div>
+</section>
+<dialog id="win" aria-labelledby="wT">
+ <div class="wh"><div class="wav" id="wAv"></div><div style="flex:1"><h3 id="wT"></h3><div id="wR" class="mute small"></div></div><button id="wX" class="x" aria-label="Kapat">✕</button></div>
+ <div class="wb">
+  <div id="wState" class="wst"></div>
+  <dl id="wInfo" class="info"></dl>
+  <div id="isBox"></div>
+  <div class="tabs" id="tabs" hidden><button type="button" data-t="chat" aria-pressed="true">Agent ile sohbet</button><button type="button" data-t="kanal" aria-pressed="false">Fiziki personel kanalı</button></div>
+  <div id="kanal" hidden><div id="kmsgs" class="kmsgs"></div><form id="kf" class="kf" autocomplete="off"><select id="kwho" aria-label="Kim yazıyor"></select><input id="kq" placeholder="Kanala yazın: eksik, fazla, değişecek" aria-label="Kanal mesajı"><button class="pri">Gönder</button></form><div class="mute small" style="margin-top:6px">Notlar projeye kaydedilir; agent bir sonraki çalışmasında dikkate alır.</div></div>
+  <div id="chatBox">
+   <div class="chips" id="chips"></div>
+   <div id="chat" aria-live="polite"></div>
+   <form id="ask" autocomplete="off"><input id="q" placeholder="Bu agent'a bir soru yazın" aria-label="Soru"><button type="button" id="mic" class="ic" aria-label="Sesle sor" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button id="send" class="pri">Sor</button></form>
+   <label class="auto"><input type="checkbox" id="autoSpeak" checked> Yanıtları sesli oku</label>
+   <div id="mode" class="mute small"></div>
+  </div>
+  <div id="humanBox" class="mute" hidden>Bu masada teknik ofisten bir çalışan oturur. Soruları agent masalarına sorabilirsiniz.</div>
+ </div>
+</dialog>
+<footer class="pad"><div class="wrap">Gönüç Ofis 2.0 · dijital ofis. Agent hazırlar, insan karar verir.</div></footer>
+
+<script>
+/* Apps Script bağlantısı: sorular sunucudaki askAgent fonksiyonuna gider. API anahtarı bu dosyada değil, Komut dosyası özelliklerindedir. */
+window.GONUC_AGENT_CALL=function(system,messages){return new Promise(function(res,rej){google.script.run.withSuccessHandler(res).withFailureHandler(rej).askAgent(system,messages)})};
+</script>
+<script>
+{
+const ST={x:['Gerekmiyor','#cfd8d3'],b:['Bekliyor','var(--wait)'],c:['Çalışıyor','var(--run)'],k:['Kontrolde','var(--chk)'],t:['Bitti','var(--done)'],i:['Boşta','var(--wait)']};
+const IC={
+ koord:'M5 6h4v4H5zM15 6h4v4h-4zM10 15h4v4h-4zM7 10v2h10v-2M12 12v3',evrak:'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
+ isb:'M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z',pers:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3 3 0 0 1 0 5.6M18 14.5c1.8.9 3 2.8 3 5',
+ mak:'M3 18h11v-5l-3-4H5v9M14 13h3l3 5h-6M6 18a2 2 0 1 0 4 0M15 18a2 2 0 1 0 4 0M11 9l4-5 3 2',idari:'M12 3v18M5 7h14M5 7l-3 7h6zM19 7l-3 7h6zM8 21h8',
+ pak:'M4 8l8-4 8 4-8 4zM4 8v8l8 4 8-4V8M12 12v8',kaba:'M3 7h8v5H3zM13 7h8v5h-8zM3 14h5v5H3zM10 14h11v5H10z',
+ ince:'M4 4h13v5H4zM17 6h3v6h-8v3M11 15h2v6h-2z',mek:'M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z',
+ elk:'M13 2L4 14h7l-1 8 9-12h-7z',fiyat:'M6 3h12v18H6zM9 7h6M9 11h1M12 11h1M9 15h1M12 15h1M9 18h1M12 18h3',
+ ifiyat:'M3 12l9-9h8v8l-9 9zM16 8h.01',idok:'M3 6h7l2 2h9v11H3zM9 14l2 2 4-4',tem:'M3 9l9-5 9 5M5 9v9M9 9v9M15 9v9M19 9v9M3 20h18',
+ pey:'M12 3l5 7h-3l4 6H6l4-6H7zM12 16v5',
+ hum:'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.4 3.6-8 8-8s8 3.6 8 8',bld:'M4 21V5l8-3 8 3v16M9 9h1M14 9h1M9 13h1M14 13h1M10 21v-4h4v4'};
+const DEPTS=[
+ {id:'muh',n:'Muhasebe',x:.5,y:.5,w:4.4,d:3.3},{id:'fin',n:'Finans',x:5.4,y:.5,w:4.4,d:3.3,act:1},{id:'ik',n:'İnsan Kaynakları',x:10.3,y:.5,w:4.4,d:3.3,act:1},{id:'sat',n:'Satın Alma',x:15.2,y:.5,w:4.4,d:3.3},
+ {id:'to',n:'Teknik Ofis',x:.5,y:4.6,w:6.8,d:3.5,act:1},{id:'ig',n:'İş Geliştirme',x:7.9,y:4.6,w:5,d:3.5,act:1,top:1},{id:'ihale',n:'İhale',x:13.5,y:4.6,w:6.1,d:3.5,act:1},
+ {id:'mak',n:'Makine İkmal',x:.5,y:8.9,w:4.4,d:3},{id:'loj',n:'Lojistik',x:5.4,y:8.9,w:4.4,d:3},{id:'amb',n:'Ambar ve Depo',x:10.3,y:8.9,w:4.4,d:3},{id:'gir',n:'Giriş',x:15.2,y:8.9,w:4.4,d:3,lobby:1}];
+DEPTS.find(d=>d.id==='mak').act=1;
+const DN=Object.fromEntries(DEPTS.map(d=>[d.id,d.n]));
+const AG=[
+ {id:'koord',dp:'ig',n:'İş geliştirme koordinatörü',r:'İşi birimlere dağıtır',d:'Gelen projeyi alır, hangi birimden ne isteneceğini belirler, birimlerin durumunu izler ve her sabah PANEL özetini hazırlar.',in:'Gelen proje, katılım kararı',out:'Birimlere talepler, durum özeti'},
+ {id:'evrak',dp:'ig',n:'Evrak alım ve özet',r:'İşveren dosyasını okur',d:'Drive linkindeki şartname, proje, keşif ve poz listesini okur. Kısa bir proje özeti, öncelikli şartlar, eksik ve çelişkili belgeler çıkarır.',in:'İşverenden gelen dosya (Drive linki)',out:'Proje özeti, şart listesi, eksikler'},
+ {id:'idari',dp:'ihale',n:'İdari evrak',r:'İdari şartname ve sorular',d:'İdari şartnamede istenen belgeleri, sözleşme tipini, cezaları ve teminat şartlarını çıkarır, işverene soru tablosunu tutar.',in:'İdari ve özel şartname',out:'İstenen belgeler listesi, risk ve soru tablosu'},
+ {id:'ifiyat',dp:'ihale',n:'İhale fiyatı',r:'Teklif fiyatını toplar',d:'Teknik ofisin maliyetini, personel ve ekipman giderlerini toplar, genel gider ve kâr seçeneklerini hazırlar. Son fiyatı insan belirler.',in:'Maliyet, personel ve ekipman planı',out:'Teklif fiyatı seçenekleri'},
+ {id:'idok',dp:'ihale',n:'İhale dosyası',r:'Tüm birimlerden geleni toplar',d:'Birimlerden gelen teminat, iş bitirme, CV, ekipman ve fiyatı ihale dosyasında toplar, eksik ve tutarsızlığı kontrol eder, imzaya hazır paketi hazırlar.',in:'Tüm birimlerin çıktıları',out:'İmzaya hazır ihale dosyası, kontrol raporu'},
+ {id:'isb',dp:'to',n:'İş bitirme',r:'Yeterlik şartını karşılar mı',d:'İstenen iş deneyimini şirketin iş bitirme kayıtlarıyla karşılaştırır, hangisinin yettiğini ve eksik kalanı gösterir.',in:'Özet, iş bitirme kayıtları',out:'Uygun iş bitirmeler, eksikler'},
+ {id:'pak',dp:'to',n:'Paketleme',r:'Disiplin paketleri, keşif planı',d:'Keşif bedeli için hangi paketlerin üretileceğini belirler, projeleri disiplinlere ayırır, metrajın hangi paftadan sayılacağını yazar.',in:'Projeler, keşif, poz listesi',out:'Disiplin paketleri, metraj planı'},
+ {id:'kaba',dp:'to',n:'Kaba inşaat',r:'Beton, demir, kalıp, duvar',d:'Statik ve mimari paketten kendi kısmını seçer, kalem, birim ve miktar çıkarır, işverene soruları yazar. Her satırda pafta referansı olur.',in:'Statik ve mimari paket',out:'Kaba metraj cetveli, sorular'},
+ {id:'ince',dp:'to',n:'İnce inşaat',r:'Sıva, boya, döşeme, doğrama',d:'Mimari paket ve mahal listesinden ince işleri kalem, birim ve miktar olarak çıkarır, belirsizlikleri soru olarak yazar.',in:'Mimari paket, mahal listesi',out:'İnce metraj cetveli, sorular'},
+ {id:'mek',dp:'to',n:'Mekanik',r:'Tesisat, ısıtma, havalandırma',d:'Mekanik projeden boru, cihaz ve armatür miktarlarını çıkarır, eksik bilgileri soru olarak yazar.',in:'Mekanik paket',out:'Mekanik metraj cetveli, sorular'},
+ {id:'elk',dp:'to',n:'Elektrik',r:'Kuvvetli ve zayıf akım',d:'Elektrik projesinden kablo, pano, aydınlatma ve zayıf akım kalemlerini çıkarır, eksik bilgileri soru olarak yazar.',in:'Elektrik paketi',out:'Elektrik metraj cetveli, sorular'},
+ {id:'pey',dp:'to',n:'Peyzaj ve kurumlar',r:'Çevre düzenleme, kurum bağlantıları',d:'Peyzaj ve çevre düzenleme kalemlerini çıkarır; elektrik, su, kanalizasyon ve doğalgaz bağlantıları için hangi kurumdan görüş gerektiğini listeler.',in:'Peyzaj ve vaziyet planı, altyapı projeleri',out:'Peyzaj metraj cetveli, kurum listesi'},
+ {id:'fiyat',dp:'to',n:'Birim fiyat ve maliyet',r:'Miktar × birim fiyat',d:'Her metraj kalemine birim fiyat tabanından veya taşeron tekliflerinden fiyat bulur, miktarla çarpıp maliyeti çıkarır. Fiyat bulamazsa "fiyat yok" yazar.',in:'Metraj cetvelleri, birim fiyat tabanı, teklifler',out:'Maliyet tablosu'},
+ {id:'tem',dp:'fin',n:'Teminat',r:'Banka teminat mektubu',d:'İhalenin istediği geçici teminat şartını okur, banka limitlerine göre teminat mektubu talebini hazırlar. Bankaya başvuruyu insan yapar.',in:'İdari şartname, banka limitleri',out:'Teminat mektubu talebi'},
+ {id:'mak',dp:'mak',n:'Makine ve ekipman',r:'Ekipman ihtiyacı',d:'İşin gerektirdiği makine ve ekipmanı çıkarır, mevcut makine listesiyle karşılaştırır, kiralanacakları gösterir.',in:'Özet, makine listesi',out:'Ekipman planı, kiralık listesi'},
+ {id:'pers',dp:'ik',n:'Personel ve CV',r:'Kadro ve CV eşleştirme',d:'Şartnamedeki anahtar personel ve sayıyı çıkarır, şirket CV\'leriyle eşleştirir, eksik kadroyu gösterir.',in:'Özet, personel CV\'leri',out:'Personel planı, CV paketi'}
+];
+const HU=[
+ {id:'yon',dp:'ig',n:'Yönetim',r:'Katılım kararı, imza',d:'Özete bakıp ihaleye girilip girilmeyeceğine ve son dosyaya karar verir. İmza ve teslim yalnızca burada.'},
+ {id:'iy',dp:'ihale',n:'İhale yöneticisi',r:'İdari evrak ve fiyat onayı',d:'İdari evrakı, teklif fiyatını ve kâr seçeneğini onaylar.'},
+ {id:'tos',dp:'to',n:'Teknik ofis şefi',r:'İş bitirme, paket, maliyet',d:'İş bitirmeleri, disiplin paketlerini ve maliyet tablosunu kontrol eder.'},
+ {id:'dm',dp:'to',n:'Disiplin mühendisleri',r:'Metraj kontrolü',d:'Metraj cetvellerini kontrol eder: önce en pahalı kalemler, sonra örnekleme. Hatalıysa geri gönderir.'},
+ {id:'fm',dp:'fin',n:'Finans müdürü',r:'Teminat onayı',d:'Teminat mektubu talebini kontrol eder ve bankaya başvuruyu yapar.'},
+ {id:'mis',dp:'mak',n:'Makine ikmal şefi',r:'Ekipman onayı',d:'Ekipman planını ve kiralanacak makineleri onaylar.'},
+ {id:'iks',dp:'ik',n:'İK sorumlusu',r:'Kadro onayı',d:'Personel planını ve CV paketini onaylar.'}
+];
+/* Fiziki ofis (1.0) personeli: agent masalarına danışman/mentor. İsimleri buradan düzeltebilirsiniz. */
+const MENTORS={
+ kaba:['Velat Hanım'],
+ ince:['Mustafa Bey'],
+ elk:['Gamze Hanım','Azat Bey'],
+ pey:['İrem Su Hanım']
+};
+/* Kanal için örnek mesajlar: agent taslağı ve eksik / fazla / değişecek soruları */
+const CHANNEL={
+ kaba:{e:'Temel bağ kirişleri metrajda yok.',f:'Merdiven betonu iki paftada tekrar sayılmış.',d:'Perde duvar kalınlığı statik projeye göre 30 cm olacak.',r:['Bağ kirişlerini temel paftasından ekle, merdiven tekrarını sil.']},
+ ince:{e:'Islak hacim seramik yüksekliği belirsiz.',f:'Koridorda asma tavan iki kez yazılmış.',d:'Dış cephe boyası şartnameye göre silikonlu olacak.',r:['Seramik yüksekliğini işverene soru olarak yaz, asma tavan tekrarını sil.']},
+ elk:{e:'Yangın algılama kablo metrajı yok.',f:'Aydınlatma armatürü mahal listesinden fazla çıkmış.',d:'Pano sayısı tek hat şemasına göre güncellenecek.',r:['Armatürleri mahal listesine göre düzelt.','Yangın algılamayı zayıf akım paketine ekle.']},
+ pey:{e:'Bahçe duvarı korkuluğu kalemi yok.',f:'Çim alan iki paftada tekrarlı.',d:'Altyapı bağlantıları için belediye ve dağıtım şirketi görüşü gerekli.',r:['Kurum görüşlerini işverene soru tablosuna ekle.']}
+};
+const SC={
+ okul:{t:'MEB ilkokul, 16 derslik',rv:'Temel betonu S-03 paftası ile uyuşmuyor',
+  sum:[['Kapsam','16 derslikli okul binası, spor salonu, çevre düzenleme'],['Yeterlik','Benzer okul veya kamu binası iş bitirmesi istenir'],['Teminat','Geçici teminat mektubu istenir'],['Personel','Şantiye şefi, inşaat, makine ve elektrik mühendisi'],['Ekipman','Vinç, beton pompası, iskele'],['Soru','Zemin etüdü dosyada yok']],
+  jobs:{koord:'Birimlere talepleri gönder, durumu izle',evrak:'Şartname, projeler, keşif, poz listesi',idari:'İstenen belgeler, sözleşme, soru tablosu',isb:'Okul ve kamu binası iş bitirmeleri',pers:'Şantiye şefi ve mühendis CV\'leri',mak:'Vinç, pompa, iskele planı',tem:'Geçici teminat mektubu talebi',pak:'Mimari, statik, mekanik, elektrik paketleri',
+  kaba:'Okul binası ve spor salonu kaba işleri',ince:'Derslik ve koridor ince işleri',mek:'Kalorifer, sıhhi tesisat, havalandırma',elk:'Aydınlatma, pano, zayıf akım, yangın algılama',pey:'Okul bahçesi, çevre duvarı, kurum bağlantıları',fiyat:'Metraj × birim fiyat, taşeron karşılaştırma',ifiyat:'Teklif fiyatı seçenekleri',idok:'İhale dosyası ve kontrol raporu'}},
+ konut:{t:'Konut üst yapı, B blok, 12 kat',rv:'Perde duvar kalıbı 7. katta eksik',
+  sum:[['Kapsam','12 katlı konut bloğu üst yapı, ortak alanlar'],['Yeterlik','Benzer konut iş bitirmesi istenir'],['Teminat','Geçici teminat mektubu istenir'],['Personel','Şantiye şefi, saha mühendisleri, İSG uzmanı'],['Ekipman','Kule vinç, beton pompası, dış cephe iskelesi'],['Soru','Daire içi malzeme seçimleri net değil']],
+  jobs:{koord:'Birimlere talepleri gönder, durumu izle',evrak:'Projeler, keşif özeti, poz listesi',idari:'İstenen belgeler, sözleşme, soru tablosu',isb:'Konut iş bitirmeleri',pers:'Şantiye kadrosu CV\'leri',mak:'Kule vinç, pompa, iskele planı',tem:'Geçici teminat mektubu talebi',pak:'Mimari, statik, mekanik, elektrik paketleri',
+  kaba:'Karkas: beton, demir, kalıp, duvar (12 kat)',ince:'Daire içi sıva, boya, seramik, doğrama',mek:'Daire tesisatı, kombi, yangın tesisatı',elk:'Daire elektriği, ortak alan, asansör beslemesi',pey:'Site peyzajı, otopark, kurum bağlantıları',fiyat:'Metraj × birim fiyat, taşeron karşılaştırma',ifiyat:'Teklif fiyatı seçenekleri',idok:'İhale dosyası ve kontrol raporu'}}
+};
+const JB=[
+ {a:'evrak',dep:['in'],h:'yon',sp:34},{a:'koord',dep:['evrak'],h:'yon',sp:50},
+ {a:'idari',dep:['koord'],h:'iy',sp:25},{a:'tem',dep:['koord'],h:'fm',sp:34},{a:'mak',dep:['koord'],h:'mis',sp:50},{a:'pers',dep:['koord'],h:'iks',sp:34},{a:'isb',dep:['koord'],h:'tos',sp:34},{a:'pak',dep:['koord'],h:'tos',sp:50},
+ {a:'kaba',dep:['pak'],h:'dm',sp:20,rev:1},{a:'ince',dep:['pak'],h:'dm',sp:25},{a:'mek',dep:['pak'],h:'dm',sp:34},{a:'elk',dep:['pak'],h:'dm',sp:34},{a:'pey',dep:['pak'],h:'dm',sp:34},
+ {a:'fiyat',dep:['kaba','ince','mek','elk','pey'],h:'tos',sp:34},{a:'ifiyat',dep:['fiyat','pers','mak'],h:'iy',sp:50},{a:'idok',dep:['ifiyat','isb','idari','tem'],h:'yon',sp:50}
+];
+/* birimler arası ilişkiler: istek (iş geliştirmeden) ve cevap (ihale birimine) */
+const RELS=[
+ {f:'ig',t:'ihale',l:'İdari evrak',j:['idari']},{f:'ig',t:'to',l:'Teknik evrak, metraj',j:['pak','isb']},{f:'ig',t:'fin',l:'Teminat mektubu',j:['tem']},{f:'ig',t:'mak',l:'Makine listesi',j:['mak']},{f:'ig',t:'ik',l:'CV\'ler',j:['pers']},
+ {f:'to',t:'ihale',l:'Maliyet, iş bitirmeler',j:['fiyat'],back:['ifiyat','idok']},{f:'fin',t:'ihale',l:'Teminat',j:['tem'],back:['idok']},{f:'mak',t:'ihale',l:'Ekipman planı',j:['mak'],back:['ifiyat']},{f:'ik',t:'ihale',l:'Personel planı',j:['pers'],back:['ifiyat']},
+ {f:'ihale',t:'ig',l:'İhale dosyası',j:['idok'],back:['idok']}];
+const $=i=>document.getElementById(i);
+const ALL=[...AG,...HU];
+const NAME=Object.fromEntries(ALL.map(x=>[x.id,x.n]));NAME.in='Giriş';
+const DEP=Object.fromEntries(ALL.map(x=>[x.id,x.dp]));DEP.in='gir';
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SAMPLE='https://drive.google.com/... (örnek klasör)';
+let S,timer=null,VIEW='bina';
+function fresh(sc){const j={};JB.forEach(x=>j[x.a]={st:'b',p:0,rv:0});return{sc,step:0,j,log:[],up:''}}
+function log(m){S.log.unshift([S.step,m]);S.log=S.log.slice(0,40)}
+const done=d=>d==='in'?!!(PR&&PR.okumaBitti):(S.j[d].st==='t'||S.j[d].st==='x');
+const who=id=>NAME[id]+(DEP[id]&&DEP[id]!=='gir'?' ('+DN[DEP[id]]+')':'');
+function tick(fl){
+ const T=SC[S.sc];
+ if(!S.up){S.up=SAMPLE;log('İş Geliştirme: işveren dosyası Drive linkiyle alındı')}
+ S.step++;
+ for(const x of JB){const s=S.j[x.a];if(s.st!=='k')continue;
+  if(x.rev&&!s.rv){s.rv=1;s.st='c';s.p=70;log(NAME[x.h]+' '+NAME[x.a]+' işini düzeltmeye geri gönderdi: '+T.rv);fl.push([x.h,x.a])}
+  else{s.st='t';log(NAME[x.h]+' onayladı: '+NAME[x.a]+(x.a==='evrak'?' (özet hazır, birimlere talepler gidiyor)':''))}}
+ for(const x of JB){const s=S.j[x.a];if(s.st!=='c')continue;
+  s.p=Math.min(100,s.p+x.sp);if(s.p>=100){s.st='k';log(NAME[x.a]+' bitirdi, '+NAME[x.h]+' onayına gönderdi');fl.push([x.a,x.h])}}
+ for(const x of JB){const s=S.j[x.a];if(s.st!=='b')continue;
+  if(x.dep.every(done)){s.st='c';s.p=Math.round(x.sp/2);
+   const ext=x.dep.filter(d=>DEP[d]!==DEP[x.a]);
+   log(ext.length&&x.dep[0]!=='in'?DN[DEP[ext[0]]]+' → '+DN[DEP[x.a]]+': '+NAME[x.a]+' işi başladı':who(x.a)+' işe başladı');x.dep.forEach(d=>fl.push([d,x.a]))}}
+ if(JB.every(x=>S.j[x.a].st==='t')&&!S.end){S.end=1;log('İhale dosyası imzaya hazır. Son fiyat, karar ve imza yönetimde.')}
+}
+function agentView(a){
+ const T=SC[S.sc];
+ if(a.id==='koord'&&!S.j.koord){if(!S.step)return{st:'b',job:'Gelen projeyi bekliyor',p:0};
+  const n=JB.filter(x=>S.j[x.a].st==='t').length;
+  return S.end?{st:'t',job:'İhale dosyası imzaya hazır',p:100}:{st:'c',job:'Takipte: '+(JB.length-n)+' iş açık, 6 birimle çalışıyor',p:Math.round(n/JB.length*100)}}
+ const s=S.j[a.id];return{st:s.st,job:T.jobs[a.id],p:s.p}}
+function humanView(h){const q=JB.filter(x=>x.h===h.id&&S.j[x.a].st==='k');return{st:q.length?'k':'i',p:0,job:q.length?'Onayda: '+q.map(x=>NAME[x.a]).join(', '):h.r}}
+function phase(){if(!PR)return'Proje seçilmedi';if(!PR.okumaBitti)return'Dosyalar okunuyor';const t=id=>S.j[id].st==='t'||S.j[id].st==='x';
+ if(S.end)return'İhale dosyası hazır';if(!t('evrak'))return'Evrak ve özet';if(!t('koord'))return'Koordinatör planı';
+ if(!['kaba','ince','mek','elk','pey'].every(t))return'Birimlerden veri toplanıyor';if(!t('ifiyat'))return'Fiyatlandırma';return'İhale dosyası'}
+function deptState(id){const js=JB.filter(x=>DEP[x.a]===id),c={x:0,b:0,c:0,k:0,t:0};js.forEach(x=>c[S.j[x.a].st]++);
+ if(id==='ig'&&S.step&&!S.end)c.c=Math.max(c.c,1);return{c,n:js.length}}
+/* ---------- izometrik çizim ---------- */
+const P=(x,y,z=0)=>[(x-y)*50,(x+y)*25-z];
+const pt=a=>a.map(v=>v.toFixed(1)).join(',');
+const poly=(pts,f,extra='')=>`<polygon points="${pts.map(pt).join(' ')}" fill="${f}" ${extra}/>`;
+function box(x,y,w,d,h,top,l,r,z=0){
+ const A=[x,y],B=[x+w,y],C=[x+w,y+d],D=[x,y+d];
+ return poly([P(...D,z),P(...C,z),P(...C,z+h),P(...D,z+h)],l)+poly([P(...B,z),P(...C,z),P(...C,z+h),P(...B,z+h)],r)+poly([P(...A,z+h),P(...B,z+h),P(...C,z+h),P(...D,z+h)],top)}
+const plant=(x,y)=>{const[c,d]=P(x+.17,y+.17,26);return box(x,y,.35,.35,26,'#6b6f6c','#4d514e','#5a5e5b')+`<ellipse cx="${c}" cy="${d-18}" rx="22" ry="24" fill="#3f7a4f"/><ellipse cx="${c-7}" cy="${d-26}" rx="12" ry="13" fill="#5a9a68"/>`};
+function shell(GX,GY,H,winStep,sign){
+ let s=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient></defs>`;
+ s+=poly([P(0,0),P(GX,0),P(GX,0,H),P(0,0,H)],'var(--wallA)')+poly([P(0,0),P(0,GY),P(0,GY,H),P(0,0,H)],'var(--wallB)');
+ s+=poly([P(0,0,H),P(GX,0,H),P(GX,-.25,H),P(0,-.25,H)],'var(--wallCap)')+poly([P(0,0,H),P(0,GY,H),P(-.25,GY,H),P(-.25,0,H)],'var(--wallCap)');
+ for(let a=winStep[0];a<GX-1.2;a+=winStep[1])s+=poly([P(a,0,38),P(a+1.7,0,38),P(a+1.7,0,H-22),P(a,0,H-22)],'url(#sky)','stroke="var(--wallCap)" stroke-width="3"');
+ if(sign){const[px,py]=P(sign[0],0,H-30);s+=`<text transform="matrix(1,.5,0,1,${px},${py})" font-size="26" font-weight="700" fill="var(--ink)" opacity=".75" font-family="Space Grotesk,sans-serif">${sign[1]}</text>`}
+ s+=poly([P(0,0),P(GX,0),P(GX,GY),P(0,GY)],'var(--floor)');
+ let t='';for(let i=1;i<GX;i++)t+=`M${pt(P(i,0))}L${pt(P(i,GY))}`;for(let j=1;j<GY;j++)t+=`M${pt(P(0,j))}L${pt(P(GX,j))}`;
+ return s+`<path d="${t}" stroke="var(--tile)" stroke-width="1.2"/>`}
+function figure(x,y,human,st){
+ const[q0,q1]=P(x+.75,y+1.25),col=human?'#2d3a45':'#0d8f5a',head=human?'#d7b08c':'#7fe0b5';
+ let s=`<ellipse cx="${q0}" cy="${q1+6}" rx="24" ry="11" fill="#000" opacity=".12"/>`+box(x+.5,y+1,.5,.5,18,'var(--chair)','#252c29','#2f3734');
+ if(human)s+=`<path d="M${q0-15} ${q1-26}q0-26 15-26t15 26z" fill="${col}"/><circle cx="${q0}" cy="${q1-62}" r="10.5" fill="${head}"/><path d="M${q0-11} ${q1-64}a11 11 0 0 1 22 0q-11-5-22 0z" fill="#2a2522"/>`;
+ else s+=`${st==='c'?`<ellipse class="halo" cx="${q0}" cy="${q1-40}" rx="26" ry="34" fill="var(--g)" opacity=".3"/>`:''}<path d="M${q0-15} ${q1-26}q0-26 15-26t15 26z" fill="${col}" opacity=".85"/><circle cx="${q0}" cy="${q1-62}" r="10.5" fill="${head}" stroke="#0d8f5a" stroke-width="2"/><path d="M${q0-7} ${q1-62}h14" stroke="#0d8f5a" stroke-width="2"/>`;
+ return s+box(x+.5,y+1.42,.5,.08,24,'var(--chair)','#252c29','#2f3734')}
+function deskSVG(p,v,human,small){
+ const[x,y]=p,st=v.st,col=ST[st][1],run=st==='c',idle=st==='b'||st==='i';
+ let s='';const[g0,g1]=P(x+.75,y+.6);
+ if(!idle&&!small)s+=`<ellipse cx="${g0}" cy="${g1}" rx="${run?95:80}" ry="${run?48:40}" fill="${col}" opacity="${run?.16:.12}"/>`;
+ s+=box(x,y,1.5,.85,30,'var(--dTop)','var(--dL)','var(--dR)');
+ s+=box(x+.33,y+.08,.84,.07,34,'#202824','#121815','#1a201d',30);
+ const sx=y+.15;s+=poly([P(x+.38,sx,35),P(x+1.12,sx,35),P(x+1.12,sx,60),P(x+.38,sx,60)],col,`opacity="${idle?.35:.95}"`);
+ if(small)return s;
+ if(run)for(let i=0;i<3;i++){const z=55-i*6,e=x+.48+[.5,.35,.55][i];s+=`<path class="ln" style="animation-delay:${i*.3}s" d="M${pt(P(x+.46,sx,z))}L${pt(P(e,sx,z))}" stroke="#04140c" stroke-width="2.4"/>`}
+ if(st==='t'){const[a,b]=P(x+.75,sx,47);s+=`<path d="M${a-8} ${b}l5 5 10-10" stroke="#04140c" stroke-width="3" fill="none"/>`}
+ if(st==='k'){const[a,b]=P(x+.75,sx,48);s+=`<circle cx="${a}" cy="${b}" r="6" fill="none" stroke="#04140c" stroke-width="2.5"/><path d="M${a} ${b-3}v3h3" stroke="#04140c" stroke-width="2" fill="none"/>`}
+ s+=box(x+.45,y+.42,.6,.18,2,'light-dark(#e9ece9,#3b4440)','#9aa09c','#b3b8b4',30);
+ if(!idle)s+=box(x+.08,y+.15,.24,.32,4,'#ffffff','#dcdcdc','#e8e8e8',30)+box(x+.1,y+.17,.24,.32,2,'#f7f7f7','#dcdcdc','#e8e8e8',34);
+ return s+figure(x,y,human,st)}
+function card(a,b,w,title,line,col,icon,accent,pc){
+ return `<path d="M${a-7} ${b+48}l7 8 7-8z" fill="var(--plate)"/><rect class="pl" x="${a-w/2}" y="${b-4}" width="${w}" height="54" rx="10" fill="var(--plate)" stroke="${accent}" stroke-width="1.5"/>
+ <g transform="translate(${a-w/2+9},${b+4}) scale(.75)" fill="none" stroke="${col===null?'var(--mute)':accent==='var(--line)'?'#00a862':accent}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[icon]}"/></g>
+ <text x="${a-w/2+32}" y="${b+15}" font-size="14" font-weight="600" fill="var(--ink)">${esc(title.length>21?title.slice(0,20)+'…':title)}</text>
+ <circle cx="${a-w/2+14}" cy="${b+31}" r="4.5" fill="${col||'var(--wait)'}"/><text x="${a-w/2+24}" y="${b+35}" font-size="12.5" fill="var(--mute)">${esc(line)}</text>
+ ${pc==null?'':`<rect x="${a-w/2+10}" y="${b+41}" width="${w-20}" height="4" rx="2" fill="var(--line)"/><rect x="${a-w/2+10}" y="${b+41}" width="${(w-20)*pc/100}" height="4" rx="2" fill="var(--g)"/>`}`}
+const pill=(a,b,t)=>{const w=Math.min(240,t.length*6.9+22);return `<rect x="${a-90}" y="${b}" width="${w}" height="24" rx="12" fill="light-dark(#fff4e2,#2d2412)" stroke="#e8930c"/><text x="${a-90+11}" y="${b+16}" font-size="12.5" font-weight="600" fill="light-dark(#7a4a00,#f5c27a)">${esc(t)}</text>`};
+/* --- bina görünümü --- */
+const dc=d=>P(d.x+d.w/2,d.y+d.d/2);
+const dAnchor=id=>{const d=DEPTS.find(x=>x.id===id);return P(d.x+d.w/2,d.y+d.d-.2)};
+let BSTATIC='';
+function buildingStatic(){
+ let s=shell(20.1,12.2,170,[0.8,2.4],[6.2,'Gönüç Ofis 2.0']);
+ for(const d of DEPTS){const{x,y,w,d:dd}=d;
+  s+=poly([P(x,y),P(x+w,y),P(x+w,y+dd),P(x,y+dd)],d.act?'light-dark(rgba(0,168,98,.07),rgba(0,168,98,.08))':d.lobby?'var(--zone)':'light-dark(rgba(14,21,18,.04),rgba(255,255,255,.03))',`stroke="${d.act?'rgba(0,168,98,.45)':'var(--zl)'}" stroke-width="1.5"`);
+  if(!d.lobby){s+=poly([P(x,y,0),P(x+w,y,0),P(x+w,y,46),P(x,y,46)],'light-dark(#e7ebe8,#1d2622)','stroke="var(--zl)"')+poly([P(x,y,0),P(x,y+dd,0),P(x,y+dd,46),P(x,y,46)],'light-dark(#dde2de,#18201c)','stroke="var(--zl)"')}
+  if(d.lobby){s+=box(x+.6,y+.8,.55,2,38,'light-dark(#f4f2ee,#2e3632)','light-dark(#d9d5cd,#232a26)','light-dark(#e6e2da,#283029)')+box(x+2.6,y+1.4,.4,.4,52,'#2b3a33','#1d2722','#24302a')+poly([P(x+2.65,y+1.8,60),P(x+2.95,y+1.8,60),P(x+2.95,y+1.8,96),P(x+2.65,y+1.8,96)],'var(--g)','id="kioskScr" opacity=".5"')+plant(x+3.6,y+.4)}
+  const[tx,ty]=P(x+.25,y+dd-.25);s+=`<text transform="matrix(1,.5,-1,.5,${tx},${ty})" font-size="22" font-weight="700" fill="var(--zl)" font-family="Space Grotesk,sans-serif">${d.n}</text>`}
+ [[7.3,4.0],[14.9,4.1],[19.5,11.6],[.2,8.3]].forEach(([x,y])=>s+=plant(x,y));
+ return s}
+function buildingScene(){
+ if(!BSTATIC)BSTATIC=buildingStatic();
+ let rel='',labels='';
+ for(const r of RELS){
+  const js=r.j.map(j=>S.j[j].st),bk=r.back?r.back.map(j=>S.j[j].st):null;
+  let cls='flow0';
+  if(!r.back){cls=js.every(s=>s==='t')?'flow2':js.some(s=>s==='c'||s==='k')?'flow1':'flow0'}
+  else{cls=bk.every(s=>s==='t')?'flow2':js.every(s=>s==='t')?'flow1':'flow0'}
+  const a=dAnchor(r.f),b=dAnchor(r.t),d=curveB(a,b,r.back?1:0);rel+=`<path class="${cls}" d="${d}"/>`;
+  const[cx0,cy0]=ctrl(a,b,r.back?1:0),tt=r.f==='ig'?.7:.3,mx=(1-tt)**2*a[0]+2*(1-tt)*tt*cx0+tt*tt*b[0],my=(1-tt)**2*a[1]+2*(1-tt)*tt*cy0+tt*tt*b[1];
+  if(cls!=='flow0'||!S.step){const w=r.l.length*7.2+22;labels+=`<g opacity="${cls==='flow0'?.7:1}"><rect x="${mx-w/2}" y="${my-13}" width="${w}" height="24" rx="12" fill="${cls==='flow1'?'#00a862':'var(--plate)'}" stroke="${cls==='flow1'?'#00a862':'var(--line)'}"/><text x="${mx}" y="${my+4}" text-anchor="middle" font-size="12.5" font-weight="600" fill="${cls==='flow1'?'#fff':'var(--ink)'}">${esc(r.l)}</text></g>`}}
+ let rooms='',plates='';
+ const order=[...DEPTS].sort((a,b)=>(a.x+a.y)-(b.x+b.y));
+ for(const d of order){
+  const members=ALL.filter(m=>m.dp===d.id);
+  let g='';
+  const mini=(x,y,col,op,hum)=>{const[h0,h1]=P(x+.45,y+.78);return box(x,y,.9,.5,16,'var(--dTop)','var(--dL)','var(--dR)')+box(x+.2,y+.04,.5,.05,20,'#202824','#121815','#1a201d',16)+poly([P(x+.23,y+.09,18),P(x+.67,y+.09,18),P(x+.67,y+.09,33),P(x+.23,y+.09,33)],col,`opacity="${op}"`)+(hum==null?'':`<circle cx="${h0}" cy="${h1-24}" r="6" fill="${hum?'#d7b08c':'#7fe0b5'}" stroke="${hum?'#2d3a45':'#0d8f5a'}" stroke-width="2"/>`)};
+  if(d.act){const cols=Math.max(2,Math.ceil(members.length/2)),sp=(d.w-.5)/cols;members.forEach((m,i)=>{const cx=d.x+.3+(i%cols)*sp,cy=d.y+.45+Math.floor(i/cols)*1.45;
+    const v=AG.includes(m)?agentView(m):humanView(m);g+=mini(cx,cy,ST[v.st][1],v.st==='b'||v.st==='i'?.35:.95,AG.includes(m)?0:1)})}
+  else if(!d.lobby){for(let i=0;i<4;i++)g+=`<g opacity=".5">${mini(d.x+.5+(i%2)*2,d.y+.5+Math.floor(i/2)*1.4,'var(--wait)',.35,null)}</g>`}
+  rooms+=`<g class="room" data-room="${d.id}" ${d.lobby?'':'tabindex="0" role="button" aria-label="'+d.n+' birimini aç"'}>${g}</g>`;
+  if(d.lobby)continue;
+  const ds=deptState(d.id),[a,b0]=dc(d),b=b0-95,c=ds.c,tot=ds.n;
+  const line=(d.top?'Ana birim · ':'')+(!d.act?'Yakında':S.end?'Birim işi bitti':c.k?c.k+' iş onay bekliyor':c.c?c.c+' iş çalışıyor':c.t===tot&&tot?'Birim işi bitti':'Talep bekleniyor');
+  const col=!d.act?null:c.k?'var(--chk)':c.c?'var(--run)':c.t===tot&&tot?'var(--done)':'var(--wait)';
+  plates+=`<g class="room" data-room="${d.id}" aria-hidden="true">${card(a,b,d.top?200:180,d.n,line,col,{to:'pak',ig:'koord',ihale:'idok',fin:'tem',mak:'mak',ik:'pers'}[d.id]||'bld',d.act?(d.top?'#00a862':'var(--line)'):'var(--line)',d.act&&tot?Math.round(c.t/tot*100):null)}</g>`}
+ const front=DEPTS.filter(d=>!d.lobby).map(d=>poly([P(d.x,d.y+d.d,0),P(d.x+d.w,d.y+d.d,0),P(d.x+d.w,d.y+d.d,30),P(d.x,d.y+d.d,30)],'rgba(160,205,230,.12)','stroke="rgba(120,170,200,.5)"')).join('');
+ return{vb:'-650 -215 1700 1060',html:BSTATIC+rooms+front+`<g id="flows">${rel}</g>`+plates+labels+'<g id="packets"></g>'}}
+function ctrl(a,b,low){const[x1,y1]=a,[x2,y2]=b;return[(x1+x2)/2,(y1+y2)/2+(low?30:-Math.min(90,Math.hypot(x2-x1,y2-y1)/4))]}
+function curveB(a,b,low){const[mx,my]=ctrl(a,b,low);return`M${a[0]} ${a[1]}Q${mx} ${my} ${b[0]} ${b[1]}`}
+/* --- birim odası görünümü --- */
+function roomLayout(id){const ms=ALL.filter(m=>m.dp===id);const n=ms.length||4,cols=Math.min(4,n<=2?n:n<=4?2:n<=6?3:4),rows=Math.ceil(n/cols);
+ const pos={};ms.forEach((m,i)=>pos[m.id]=[1+(i%cols)*2.9,1.2+Math.floor(i/cols)*3]);
+ return{ms,pos,GX:1+cols*2.9,GY:.9+rows*3}}
+function roomScene(id){
+ const d=DEPTS.find(x=>x.id===id),L=roomLayout(id);
+ let s=shell(L.GX,L.GY,150,[1.6,2.7],[.6,d.n]);
+ s+=plant(L.GX-.6,.4);
+ const fl=[];JB.forEach(x=>{if(DEP[x.a]!==id)return;x.dep.forEach(dd=>{const s2=S.j[x.a].st;const cls=s2==='t'?'flow2':(s2==='c'||s2==='k')&&done(dd)?'flow1':'flow0';
+  const a=L.pos[dd]?P(L.pos[dd][0]+.75,L.pos[dd][1]+.45):P(-.2,L.GY-.6),b=P(L.pos[x.a][0]+.75,L.pos[x.a][1]+.45);fl.push(`<path class="${cls}" d="${curveB(a,b,0)}"/>`)})});
+ if(!d.act){for(let i=0;i<4;i++)s+=`<g opacity=".4">${deskSVG([1+(i%2)*2.7,1+Math.floor(i/2)*2.9],{st:'i'},0,true)}</g>`;
+  const[a,b]=P(L.GX/2+1.2,L.GY/2+1.2);
+  return{vb:vbFor(6.6,7.2),html:s+`<g><rect x="${a-170}" y="${b-110}" width="340" height="64" rx="12" fill="var(--plate)" stroke="var(--line)"/><text x="${a}" y="${b-83}" text-anchor="middle" font-size="18" font-weight="700" fill="var(--ink)">${d.n} · yakında</text><text x="${a}" y="${b-60}" text-anchor="middle" font-size="13.5" fill="var(--mute)">Bu birimin agent'ları sonraki aşamada kurulacak.</text></g>`}}
+ const items=L.ms.map(m=>({it:m,h:!AG.includes(m),v:AG.includes(m)?agentView(m):humanView(m),p:L.pos[m.id]})).sort((a,b)=>(a.p[0]+a.p[1])-(b.p[0]+b.p[1]));
+ const desks=items.map(o=>`<g class="desk" data-id="${o.it.id}" tabindex="0" role="button" aria-label="${o.it.n}: ${ST[o.v.st][0]}. Pencereyi aç">${deskSVG(o.p,o.v,o.h)}${(MENTORS[o.it.id]||[]).map((m,i)=>mentorFig(o.p[0],o.p[1],i)).join('')}</g>`).join('');
+ const plates=items.map(o=>{const[a,b0]=P(o.p[0]+.75,o.p[1]+.4);const v=o.v;return `<g class="desk" data-id="${o.it.id}" aria-hidden="true">${card(a,b0-116,180,o.it.n,ST[v.st][0]+(v.st==='c'?' · %'+v.p:'')+(o.h?' · insan':' · AI'),ST[v.st][1],o.h?'hum':o.it.id,o.h?'rgba(232,147,12,.6)':'var(--line)',o.h?null:v.p)}${MENTORS[o.it.id]?pill(a,b0-150,'1.0 · '+MENTORS[o.it.id].join(', ')):''}</g>`}).join('');
+ return{vb:vbFor(L.GX,L.GY),html:s+`<g id="flows">${fl.join('')}</g>`+desks+plates+'<g id="packets"></g>',pos:L.pos}}
+function mentorFig(x,y,i){const[a,b]=P(x+1.75+i*.1,y+.7+i*.5);
+ return `<ellipse cx="${a}" cy="${b}" rx="13" ry="6" fill="#000" opacity=".14"/><ellipse cx="${a}" cy="${b}" rx="15" ry="7.5" fill="none" stroke="#e8930c" stroke-width="2"/><rect x="${a-6}" y="${b-30}" width="12" height="30" rx="4" fill="#3c4650"/><path d="M${a-11} ${b-28}q0-24 11-24t11 24z" fill="#2d3a45"/><circle cx="${a}" cy="${b-60}" r="8.5" fill="#d7b08c"/><path d="M${a-9} ${b-62}a9 9 0 0 1 18 0q-9-4-18 0z" fill="#2a2522"/>`}
+function vbFor(GX,GY){const x0=-GY*50-40,x1=GX*50+40,y0=-210,y1=(GX+GY)*25+30;return `${x0} ${y0} ${x1-x0} ${y1-y0}`}
+let ROOMPOS=null;
+function anchorFor(id){
+ if(VIEW==='bina')return dAnchor(DEP[id]||'gir');
+ if(ROOMPOS&&ROOMPOS[id])return P(ROOMPOS[id][0]+.75,ROOMPOS[id][1]+.45);
+ return P(-.2,3)}
+function renderScene(){
+ const r=VIEW==='bina'?buildingScene():roomScene(VIEW);ROOMPOS=r.pos||null;
+ const sv=$('scene');sv.setAttribute('viewBox',r.vb);sv.innerHTML=r.html;
+ $('kioskScr')?.setAttribute('opacity',S.up?'.95':'.4');
+ $('crumb').innerHTML=VIEW==='bina'?'<b>Gönüç Ofis 2.0</b> · bina görünümü. Bir birime dokunun, içine girin.':`<button id="back">← Binaya dön</button> <b>${DN[VIEW]}</b> birimi`;
+ $('back')&&($('back').onclick=()=>{VIEW='bina';render()});
+}
+function flyAll(fl){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const g=$('packets');if(!g)return;let i=0;
+ fl.forEach(([f,t])=>{if(VIEW==='bina'&&DEP[f]===DEP[t])return;if(VIEW!=='bina'&&DEP[f]!==VIEW&&DEP[t]!==VIEW)return;
+  const a=anchorFor(f),b=anchorFor(t);if(a[0]===b[0]&&a[1]===b[1])return;const[x1,y1]=[a[0],a[1]-40],[x2,y2]=[b[0],b[1]-40];
+  const el=document.createElementNS('http://www.w3.org/2000/svg','g');
+  el.innerHTML=`<polygon points="-14,0 0,-7 14,0 0,7" fill="#fff" stroke="#e8930c" stroke-width="2.5"/><polygon points="-14,0 0,7 0,10 -14,3" fill="#e8930c"/><polygon points="14,0 0,7 0,10 14,3" fill="#c27409"/>`;
+  g.appendChild(el);const T0=performance.now()+(i++)*120,D=1300;
+  const fr=now=>{let k=(now-T0)/D;if(k<0){el.setAttribute('opacity',0);requestAnimationFrame(fr);return}if(k>1){el.remove();return}
+   const e=k<.5?2*k*k:1-((-2*k+2)**2)/2,x=x1+(x2-x1)*e,y=y1+(y2-y1)*e-Math.sin(Math.PI*e)*70;
+   el.setAttribute('opacity',k>.9?(1-k)*10:1);el.setAttribute('transform',`translate(${x.toFixed(1)},${y.toFixed(1)})`);requestAnimationFrame(fr)};
+  requestAnimationFrame(fr)})}
+/* ---------- arayüz ---------- */
+function render(){
+ const T=SC[S.sc],cnt={x:0,b:0,c:0,k:0,t:0};JB.forEach(x=>cnt[S.j[x.a].st]++);
+ const n=cnt.t+cnt.x,pc=Math.round(n/JB.length*100),left=Math.max(0,21-Math.floor(S.step/2));
+ const actD=new Set(JB.filter(x=>S.j[x.a].st==='c'||S.j[x.a].st==='k').map(x=>DEP[x.a]));
+ $('status').innerHTML=`<div><span>Aktif proje · İş Geliştirme</span><b class="big">${esc(T.t)}</b><div class="prog"><i style="width:${pc}%"></i></div></div>
+ <div><span>Aşama</span><b>${phase()}</b></div><div><span>Çalışan birim</span><b>${actD.size} / 6</b></div>
+ <div class="${cnt.k?'warn':''}"><span>İnsan onayı bekleyen</span><b>${cnt.k} iş</b></div><div><span>Okunan dosya</span><b>${PR?PR.dosyalar.filter(f=>f.durum==='okundu').length+' / '+PR.dosyalar.length:'-'}</b></div>`;
+ $('legend').innerHTML=['b','c','k','t'].map(k=>`<span><i class="dot" style="background:${ST[k][1]}"></i>${ST[k][0]}</span>`).join('')+'<span><i class="dot" style="background:#7fe0b5;outline:2px solid #0d8f5a"></i>Agent (2.0)</span><span><i class="dot" style="background:#d7b08c;outline:2px solid #e8930c"></i>Fiziki personel (1.0), danışman ve onay</span><span>Yeşil akan çizgi: birimler arası talep veya teslim</span>';
+ $('upst').innerHTML=PR?`<span class="ok">Seçili proje: ${esc(PR.ad)}</span> · ${esc(PR.olusturan||'')} · ${esc(PR.tarih||'')} · <a href="${PR.klasorUrl}" target="_blank" rel="noopener">Proje klasörü</a> · <a href="${esc(PR.url)}" target="_blank" rel="noopener">İşveren dosyaları</a>`:'Proje adını ve işveren dosyalarının Drive klasör linkini girin. Klasörü sizin hesabınız açabilmeli.';
+ $('sumBox').innerHTML=sumHTML();
+ renderScene();
+ $('jobs').tBodies[0].innerHTML=JB.map(x=>{const s=S.j[x.a];return `<tr data-id="${x.a}"><td>${esc(T.jobs[x.a])}</td><td>${NAME[x.a]}<div class="small mute">${DN[DEP[x.a]]}</div></td><td><span class="badge"><i class="dot" style="background:${ST[s.st][1]}"></i>${ST[s.st][0]}${s.st==='c'?' %'+s.p:''}</span>${s.rv&&s.st!=='t'?'<div style="font-size:12px;color:#b26a00">Düzeltmede</div>':''}</td><td>${NAME[x.h]}${PR&&hazir(x.a)?`<div><button type="button" data-run="${x.a}">Çalıştır</button></div>`:''}</td></tr>`}).join('');
+ $('log').innerHTML=S.log.length?S.log.slice(0,30).map(([n,m])=>`<li><b>${esc(n)}</b>${esc(m)}</li>`).join(''):'<li>Bir proje seçin veya yeni proje başlatın.</li>';
+ document.querySelectorAll('.sc').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sc===S.sc));
+ if($('win').open)fillWin();
+}
+/* ---------- gerçek proje akışı (Apps Script sunucusu) ---------- */
+let PR=null,PID='',OKUYOR=false;const RUNS=new Set(),CIKTI={};
+const call=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
+const KOORD_EK=`Sen işi birimlere dağıtan koordinatörsün. Önce kısa bir iş planı yaz: hangi birimden ne isteniyor, neye dikkat edilmeli, öncelik ve sıra. En sonda MUTLAKA bir json kod bloğu ver (üç ters tırnak ve json ile başlasın), biçimi: {"isler":{"<id>":{"gerekli":true,"talimat":"bu agent için projeye özel kısa talimat"}}}. Agent id'leri: ${AG.filter(a=>!['koord','evrak'].includes(a.id)).map(a=>a.id+' = '+a.n).join('; ')}. Projede gerçekten gerekmeyen işi "gerekli": false yap (ör. peyzaj yoksa pey). idok her zaman gereklidir.`;
+function tanim(id){const a=AG.find(x=>x.id===id),jb=JB.find(x=>x.a===id);
+ return{id,n:a.n,d:a.d,in:a.in,out:a.out,birim:DN[a.dp],kontrol:NAME[jb.h],dep:jb.dep.map(d=>({id:d,n:NAME[d]})),ek:id==='koord'?KOORD_EK:''}}
+function jobsText(d){return Object.fromEntries(JB.map(x=>[x.a,(d&&d.j[x.a]&&d.j[x.a].talimat)||AG.find(a=>a.id===x.a).r]))}
+function emptyS(){PR=null;SC.real={t:'Proje seçilmedi',rv:'',sum:[],jobs:jobsText(null)};const j={};JB.forEach(x=>j[x.a]={st:'b',p:0,rv:0});S={sc:'real',step:0,j,log:[],up:''}}
+function fromReal(d){PR=d;const j={};
+ JB.forEach(x=>{const s=d.j[x.a]||{st:'b'};j[x.a]={st:s.st,p:s.st==='c'?50:(s.st==='b'?0:100),rv:s.rv||0}});
+ SC.real={t:d.ad,rv:'',sum:[],jobs:jobsText(d)};
+ S={sc:'real',step:1,j,log:d.log||[],up:d.url,end:JB.every(x=>j[x.a].st==='t'||j[x.a].st==='x')?1:0}}
+function hazir(id){if(!PR||!PR.j[id])return false;const s=PR.j[id];if(s.st!=='b'||RUNS.has(id))return false;
+ return JB.find(x=>x.a===id).dep.every(d=>d==='in'?!!PR.okumaBitti:PR.j[d]&&(PR.j[d].st==='t'||PR.j[d].st==='x'))}
+function msg(t,err){$('calst').innerHTML=t?`<span class="${err?'err':''}">${esc(t)}</span>`:''}
+function sumHTML(){if(!PR)return`<h3 style="font-size:15px">Proje özeti</h3><p class="small mute" style="margin:6px 0 0">Evrak alım agent'ı dosyaları okuyunca özet burada görünür.</p>`;
+ const e=PR.j.evrak||{},fl=PR.dosyalar;
+ const dl=`<details${PR.okumaBitti?'':' open'}><summary class="small">Dosyalar (${fl.filter(f=>f.durum==='okundu').length} / ${fl.length} okundu)</summary><ul class="flist">${fl.map(f=>`<li>${esc(f.ad)} · ${f.durum==='okundu'?Math.round(f.karakter/1000)+' bin karakter':f.durum==='bekliyor'?'bekliyor':'<span class="err">'+esc(f.not||f.durum)+'</span>'}</li>`).join('')}</ul></details>`;
+ return`<h3 style="font-size:15px">Proje özeti${e.surum?' · '+ST[e.st][0].toLocaleLowerCase('tr'):''}</h3>${e.surum?`<p class="small" style="margin:6px 0">${esc(e.ozet||'')}…</p><button type="button" data-open="evrak">Özetin tamamı</button>`:`<p class="small mute" style="margin:6px 0 0">${PR.okumaBitti?'Dosyalar okundu. "Hazır işleri çalıştır" ile evrak alım agent\'ını başlatın.':'Dosyalar okunuyor…'}</p>`}${dl}`}
+async function listele(sec){
+ try{const l=await call('projeListesi');
+  $('prj').innerHTML='<option value="">Proje seçin</option>'+l.map(p=>`<option value="${p.id}">${esc(p.ad)} · ${esc(p.tarih)}</option>`).join('');
+  let id=sec;if(!id){try{id=localStorage.getItem('gonucPrj')}catch(e){}}if(!id||!l.some(p=>p.id===id))id=l[0]?l[0].id:'';
+  if(id){$('prj').value=id;await ac(id)}else{emptyS();render()}
+ }catch(e){msg('Projeler okunamadı: '+(e.message||e),1)}}
+async function ac(id){PID=id;if(!id){emptyS();render();return}try{localStorage.setItem('gonucPrj',id)}catch(e){}
+ msg('Proje açılıyor…');fromReal(await call('projeDurumu',id));msg('');render();okuDevam()}
+async function yenile(){if(!PID||RUNS.size||OKUYOR)return;try{fromReal(await call('projeDurumu',PID));render()}catch(e){}}
+async function okuDevam(){if(!PR||PR.okumaBitti||OKUYOR)return;OKUYOR=true;const pid=PID;
+ try{for(const f of PR.dosyalar.filter(f=>f.durum==='bekliyor')){if(pid!==PID)break;msg('Okunuyor: '+f.ad);const d=await call('dosyaOku',pid,f.id);if(pid===PID){fromReal(d);render()}}msg('')}
+ catch(e){msg('Okuma hatası: '+(e.message||e),1)}finally{OKUYOR=false}}
+async function calistir(id){if(RUNS.has(id)||!PR)return;const pid=PID;RUNS.add(id);S.j[id].st='c';S.j[id].p=50;render();msg(NAME[id]+' çalışıyor… (bir iki dakika sürebilir)');
+ try{const d=await call('ajanCalistir',pid,tanim(id));if(pid===PID){fromReal(d);render();flyAll([[id,JB.find(x=>x.a===id).h]])}msg(NAME[id]+' bitirdi, onay bekliyor.')}
+ catch(e){msg(NAME[id]+': '+(e.message||e),1);RUNS.delete(id);await yenile()}finally{RUNS.delete(id)}}
+async function hazirlariCalistir(){if(!PR){msg('Önce bir proje seçin.',1);return}if(!PR.okumaBitti){msg('Dosyalar henüz okunuyor.');return}
+ const l=JB.filter(x=>hazir(x.a)).map(x=>x.a);if(!l.length){msg('Çalışmaya hazır iş yok. Kontrolde bekleyen işleri onaylayın.');return}
+ $('calistir').disabled=true;try{for(const id of l)await calistir(id)}finally{$('calistir').disabled=false}}
+function start(){emptyS();render();if(innerWidth<760)zoom(2.2,true);listele();setInterval(()=>{if(!document.hidden)yenile()},45000)}
+window.claude?.hot?.snapshot?.(()=>S);
+$('prj').onchange=()=>ac($('prj').value);
+$('yenile').onclick=()=>{msg('');PID?yenile():listele()};
+$('calistir').onclick=hazirlariCalistir;
+$('upf').addEventListener('submit',async e=>{e.preventDefault();const ad=$('pad').value.trim(),u=$('drv').value.trim();
+ if(!ad||!u){msg('Proje adı ve Drive linki gerekli.',1);return}msg('Drive klasörü taranıyor…');
+ try{const id=await call('projeOlustur',ad,u,JB.map(x=>x.a));$('pad').value='';$('drv').value='';await listele(id)}catch(err){msg('Proje başlatılamadı: '+(err.message||err),1)}});
+$('sumBox').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openWin(b.dataset.open)});
+let Z=1;
+function zoom(z,first){const st=$('stage'),cx=(st.scrollLeft+st.clientWidth/2)/st.scrollWidth,cy=(st.scrollTop+st.clientHeight/2)/st.scrollHeight;
+ Z=Math.min(4,Math.max(1,z));$('scene').style.width=(Z*100)+'%';
+ if(first){st.scrollLeft=(st.scrollWidth-st.clientWidth)/2;st.scrollTop=(st.scrollHeight-st.clientHeight)*.35}else{st.scrollLeft=cx*st.scrollWidth-st.clientWidth/2;st.scrollTop=cy*st.scrollHeight-st.clientHeight/2}
+ st.style.maxHeight=Z>1?'78vh':''}
+$('zi').onclick=()=>zoom(Z*1.4);$('zo').onclick=()=>zoom(Z/1.4);$('zf').onclick=()=>zoom(1);
+const pick=e=>{const rb=e.target.closest('[data-run]');if(rb){calistir(rb.dataset.run);return}const r=e.target.closest('.room');if(r){VIEW=r.dataset.room;render();$('stage').scrollTop=0;return}const d=e.target.closest('.desk,tr[data-id]');if(!d)return;openWin(d.dataset.id)};
+$('scene').addEventListener('click',pick);$('jobs').addEventListener('click',pick);
+$('scene').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.desk,.room')){e.preventDefault();pick(e)}});
+addEventListener('claude:export',e=>e.detail.setRows('#jobs',JB.map(x=>({'İş':SC[S.sc].jobs[x.a],'Agent':NAME[x.a],'Birim':DN[DEP[x.a]],'Aşama':ST[S.j[x.a].st][0],'Kontrol eden':NAME[x.h]}))));
+/* ---------- masa penceresi, soru-cevap, ses ---------- */
+const W=$('win'),CHAT={};let cap={},busy=false,base='',rec=null;
+const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function micVis(){$('mic').hidden=!(cap.dict||SR)}
+function modeLine(){$('mode').textContent=cap.sample||window.GONUC_AGENT_API||window.GONUC_AGENT_CALL?'Yanıtlar canlı: agent rolüne ve şu anki işine göre cevap verir.':'Demo yanıtları gösteriliyor. Canlı sohbet için sitede sunucu bağlantısı gerekir (Platform nasıl kurulur, 7. adım).'}
+use('sample').then(x=>{cap.sample=x;modeLine()});use('tts').then(x=>cap.tts=x);
+use('dictation').then(x=>{cap.dict=x;micVis();if(!x)return;
+ x.onFinal(({text})=>{base=(base+' '+text).trim();$('q').value=base});x.onPartial(({text})=>{$('q').value=(base+' '+text).trim()});
+ x.onState(({state})=>{$('mic').classList.toggle('rec',state==='listening');if(state==='idle'&&$('q').value.trim()&&W.open)ask($('q').value)})});
+micVis();modeLine();
+function ctx(id){const a=AG.find(x=>x.id===id),v=agentView(a),jb=JB.find(x=>x.a===id);return{a,v,h:jb?NAME[jb.h]:'Yönetim',stage:ST[v.st][0]}}
+const icon=(id,c)=>`<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[id]}"/></svg>`;
+function openWin(id){if(!AG.find(x=>x.id===id)&&!HU.find(x=>x.id===id))return;if(W.dataset.id!==id)TAB='chat';W.dataset.id=id;$('chat').innerHTML='';(CHAT[id]||[]).forEach(m=>addMsg(m.role,m.content,false));fillWin();if(!W.open)W.showModal()}
+function fillWin(){const id=W.dataset.id,a=AG.find(x=>x.id===id),h=HU.find(x=>x.id===id);
+ $('wAv').innerHTML=icon(a?id:'hum','currentColor');$('wAv').className='wav'+(a?'':' h');
+ if(a){const c=ctx(id),jb=JB.find(x=>x.a===id);$('wT').textContent=a.n;$('wR').textContent=a.r+' · '+DN[a.dp]+' · AI agent';
+  $('wState').innerHTML=`<i class="dot" style="background:${ST[c.v.st][1]}"></i>${c.stage}<div class="prog"><i style="width:${c.v.p}%"></i></div>%${c.v.p}`;
+  $('wInfo').innerHTML=`<dt>Şu anki iş</dt><dd>${esc(c.v.job)}</dd><dt>Ne yapar</dt><dd>${esc(a.d)}</dd><dt>Alır</dt><dd>${esc(a.in)}</dd><dt>Teslim eder</dt><dd>${esc(a.out)}</dd>${jb?`<dt>Kimden gelir</dt><dd>${jb.dep.map(d=>NAME[d]).join(', ')}</dd><dt>Kontrol eden</dt><dd>${esc(c.h)}</dd>`:''}`;
+  if(MENTORS[id])$('wInfo').innerHTML+=`<dt>Danışman (1.0)</dt><dd>${esc(MENTORS[id].join(', '))}</dd>`;
+  isPanel(id);
+  $('tabs').hidden=!MENTORS[id];if(!MENTORS[id])TAB='chat';setTab(TAB);
+  $('humanBox').hidden=true;$('isBox').hidden=false;
+  $('chips').innerHTML=['Kendini anlat','Şu an ne yapıyorsun?','Ne zaman biter?','Hangi belgelere bakıyorsun?'].map(t=>`<button type="button">${t}</button>`).join('');modeLine();
+ }else{const q=JB.filter(x=>x.h===h.id),k=q.filter(x=>S.j[x.a].st==='k');$('wT').textContent=h.n;$('wR').textContent=h.r+' · '+DN[h.dp]+' · insan';
+  $('wState').innerHTML=`<i class="dot" style="background:${k.length?'var(--chk)':'var(--wait)'}"></i>${k.length?k.length+' iş onay bekliyor':'Onay bekleyen iş yok'}`;
+  $('wInfo').innerHTML=`<dt>Görevi</dt><dd>${esc(h.d)}</dd><dt>Kontrol ettiği</dt><dd>${q.map(x=>esc(NAME[x.a])+' ('+ST[S.j[x.a].st][0].toLocaleLowerCase('tr')+')').join(', ')}</dd>`;
+  $('chatBox').hidden=true;$('kanal').hidden=true;$('tabs').hidden=true;$('humanBox').hidden=false;$('isBox').hidden=true;
+  $('humanBox').innerHTML=k.length?'Onayınızı bekleyen işler: '+k.map(x=>`<button type="button" data-open="${x.a}">${esc(NAME[x.a])}</button>`).join(' '):'Bu masada bir çalışan oturur. Onay bekleyen iş olunca burada görünür.'}}
+let ISKEY='';
+function isPanel(id){const s=PR&&PR.j[id];const key=JSON.stringify([PID,id,s,RUNS.has(id),hazir(id)]);if(key===ISKEY&&$('isBox').innerHTML)return;
+ if($('isNot')&&$('isNot').value&&ISKEY.startsWith(JSON.stringify([PID,id]).slice(0,-1)))return;ISKEY=key;
+ if(!PR||!s){$('isBox').innerHTML='<div class="isp small mute">Bir proje seçin veya yeni proje başlatın.</div>';return}
+ let h='<div class="isp">';
+ if(s.talimat)h+=`<p class="small" style="margin:0 0 8px"><b>Koordinatör talimatı:</b> ${esc(s.talimat)}</p>`;
+ if(s.hata&&s.st==='b')h+=`<p class="small err">Son deneme hata verdi: ${esc(s.hata)}</p>`;
+ const b=[];
+ if(RUNS.has(id)||s.st==='c')h+='<p class="small">Agent çalışıyor…</p>';
+ else if(hazir(id))b.push(`<button class="pri" data-act="run">${s.surum?'Notlarla yeniden çalıştır':'Çalıştır'}</button>`);
+ if(s.st==='k')b.push('<button class="pri" data-act="ok">Onayla</button>');
+ if(s.st==='k'||s.st==='t')b.push('<button data-act="geri">Düzeltmeye gönder</button>');
+ if(s.st==='x')b.push('<button data-act="ac">Bu işi aç</button>');
+ if(b.length)h+=`<textarea id="isNot" rows="2" placeholder="${s.st==='k'||s.st==='t'?'Not: onayda isteğe bağlı, düzeltmede ne değişecek yazın':'Agent\'a ek not (isteğe bağlı)'}"></textarea><div class="ib">${b.join('')}</div>`;
+ else if(s.st==='b'&&!RUNS.has(id))h+=`<p class="small mute">Önceki işler onaylanınca çalışabilir: ${JB.find(x=>x.a===id).dep.map(d=>NAME[d]).join(', ')}.</p>`;
+ h+='<p id="isErr" class="small err"></p>';
+ if(s.surum)h+=`<details id="ciktiD"${s.st==='k'?' open':''}><summary>Çıktı · sürüm ${s.surum}${s.zaman?' · '+esc(s.zaman):''}</summary>${s.dosyaUrl?`<a class="small" href="${s.dosyaUrl}" target="_blank" rel="noopener">Drive'da aç</a>`:''}<div id="cikti" class="cikti">Yükleniyor…</div></details>`;
+ const nl=(s.notlar||[]).slice(-6);if(nl.length)h+=`<details><summary class="small">Notlar (${s.notlar.length})</summary><ul class="flist">${nl.map(n=>`<li><b>${n.tur==='onay'?'Onay':n.tur==='geri'?'Düzeltme':'Not'}</b> · ${esc(n.kim)} · ${esc(n.tarih)}${n.metin?': '+esc(n.metin):''}</li>`).join('')}</ul></details>`;
+ $('isBox').innerHTML=h+'</div>';
+ if(s.surum&&$('ciktiD').open)ciktiYukle(id)}
+async function ciktiYukle(id){const s=PR.j[id],k=PID+'@'+id+'@'+s.surum;
+ if(!CIKTI[k]){try{CIKTI[k]=await call('ciktiGetir',PID,id)}catch(e){CIKTI[k]='';if($('cikti'))$('cikti').textContent='Çıktı okunamadı: '+(e.message||e);return}}
+ if(W.dataset.id===id&&$('cikti'))$('cikti').textContent=CIKTI[k]}
+$('isBox').addEventListener('toggle',e=>{if(e.target.id==='ciktiD'&&e.target.open)ciktiYukle(W.dataset.id)},true);
+$('isBox').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const id=W.dataset.id,n=($('isNot')?.value||'').trim(),act=b.dataset.act;
+ if(act==='geri'&&!n){$('isErr').textContent='Neyin düzeltileceğini nota yazın.';$('isNot').focus();return}
+ b.disabled=true;$('isErr').textContent='';
+ try{if(act==='run'){if(n)await call('notEkle',PID,id,'',n);ISKEY='';calistir(id);return}
+  const d=act==='ok'?await call('isOnayla',PID,id,n,NAME):act==='geri'?await call('isGeriGonder',PID,id,n,NAME):await call('isAc',PID,id);
+  ISKEY='';fromReal(d);render();if(act==='ok')msg(NAME[id]+' onaylandı. Açılan işler için "Hazır işleri çalıştır".')}
+ catch(err){b.disabled=false;$('isErr').textContent=err.message||String(err)}});
+$('humanBox').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openWin(b.dataset.open)});
+let TAB='chat';const KLOG={};
+function setTab(t){TAB=t;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('chatBox').hidden=t!=='chat';$('kanal').hidden=t!=='kanal';if(t==='kanal')drawKanal()}
+function drawKanal(){const id=W.dataset.id,ms=MENTORS[id]||[],s=PR&&PR.j[id];const L=[];
+ if(!s||!s.surum)L.push(['ok','','Kanal açık. Agent çıktısını üretince burada görünür; notlarınızı agent bir sonraki çalışmasında okur.']);
+ else L.push(['ag',NAME[id]+' · agent','Sürüm '+s.surum+' hazır ('+(s.zaman||'')+'). '+(s.ozet||'')+'…']);
+ (s&&s.notlar||[]).forEach(n=>L.push([n.tur==='not'?'mn':'ok',n.kim+(n.tur==='onay'?' · onay':n.tur==='geri'?' · düzeltme':' · fiziki personel'),n.metin||'Onaylandı.']));
+ $('kmsgs').innerHTML=L.map(([k,w,t])=>`<div class="km ${k}">${w?`<b>${esc(w)}</b>`:''}${esc(t)}</div>`).join('');$('kmsgs').scrollTop=1e6;
+ if($('kwho').options.length!==ms.length)$('kwho').innerHTML=ms.map(m=>`<option>${esc(m)}</option>`).join('')}
+function addMsg(role,text,store=true){const id=W.dataset.id;if(store)(CHAT[id]=CHAT[id]||[]).push({role,content:text});
+ const d=document.createElement('div');d.className='msg '+(role==='user'?'u':'a');d.textContent=text;
+ if(role==='assistant'){const b=document.createElement('button');b.type='button';b.className='say';b.textContent='Sesli dinle';b.onclick=()=>speak(text);d.appendChild(b)}
+ $('chat').appendChild(d);$('chat').scrollTop=1e6;return d}
+function sys(id){const c=ctx(id),T=SC[S.sc],jb=JB.find(x=>x.a===id);
+ return `Sen Gönüç Grup'un dijital ofisi Gönüç Ofis 2.0'da "${c.a.n}" adlı yapay zekâ agent'ısın. Görevin: ${c.a.d} Aldığın girdiler: ${c.a.in}. Teslim ettiğin çıktı: ${c.a.out}.${jb?` İşin ${jb.dep.map(d=>NAME[d]).join(', ')} masasından gelir ve ${c.h} kontrol edip onaylar.`:''}
+Dijital ofisin akışı: İş Geliştirme birimi gelen projeyi Drive linkiyle alır ve özetler; İhale biriminden idari evrakı, Teknik Ofis'ten iş bitirme, metraj ve maliyeti, Finans'tan teminat mektubunu, Makine İkmal'den ekipman planını, İnsan Kaynakları'ndan CV'leri ister; İhale birimi hepsini ihale dosyasında toplar. Senin birimin: ${DN[c.a.dp]}.${MENTORS[id]?` Fiziki ofisten danışmanların: ${MENTORS[id].join(', ')}; taslağını ve eksik, fazla, değişecek sorularını onlarla kanalda paylaşırsın.`:''} Her adımı o birimdeki bir insan onaylar.
+Gerçek proje: ${PR?PR.ad:'henüz proje seçilmedi'}. Şu anki işin: "${c.v.job}". Aşama: ${c.stage}.${ciktiBas(id)}
+Yöneticilere ve çalışanlara konuşuyorsun. Kurumsal, sakin ve net ol. Türkçe, sade ve kısa cevap ver: en fazla 4 cümle, liste yok, işaret yok, sesli okunacak. Belgede veya çıktında olmayan fiyat, miktar ya da bilgi uydurma; bilmiyorsan bilmediğini söyle. Kararı her zaman insanın verdiğini hatırlat.`}
+function ciktiBas(id){const s=PR&&PR.j[id];if(!s||!s.surum)return' Henüz çıktın yok.';const t=CIKTI[PID+'@'+id+'@'+s.surum];return t?' Son çıktının başı:\n'+t.slice(0,3200):''}
+function canned(id,q){const c=ctx(id),l=q.toLocaleLowerCase('tr');
+ if(/biter|zaman|ne kadar/.test(l))return c.v.st==='t'?`Bu iş bitti ve ${c.h} onayladı.`:c.v.st==='k'?`Benim kısmım bitti, şu an ${c.h} kontrol ediyor. Onay gelince sonraki masaya geçecek.`:c.v.st==='b'?`Henüz başlamadım, önceki masaların işini bekliyorum. Onlar onaylanınca başlarım.`:`Şu an yüzde ${c.v.p} ilerledim. Bitirince ${c.h} kontrolüne gönderiyorum.`;
+ if(/belge|doküman|dosya|bak/.test(l))return `Şu belgelere bakıyorum: ${c.a.in}. Sonunda şunu teslim ediyorum: ${c.a.out}.`;
+ return `Ben ${c.a.n} agent'ıyım. Görevim şu: ${c.a.d} Şu anki işim: ${c.v.job}, aşama ${c.stage.toLocaleLowerCase('tr')}. İşimi ${c.h} kontrol ediyor.`}
+async function answer(id,msgs){
+ if(cap.sample){const r=await cap.sample([{role:'user',content:sys(id)},{role:'assistant',content:'Anladım, bu rolde kısa ve Türkçe cevap vereceğim.'},...msgs],{cache:false});return r.text}
+ if(window.GONUC_AGENT_CALL)return await window.GONUC_AGENT_CALL(sys(id),msgs);
+ if(window.GONUC_AGENT_API){const r=await fetch(window.GONUC_AGENT_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system:sys(id),messages:msgs})});if(!r.ok)throw new Error('api');return (await r.json()).text}
+ await new Promise(r=>setTimeout(r,500));return canned(id,msgs[msgs.length-1].content)}
+async function ask(q){q=q.trim();const id=W.dataset.id;if(!q||busy||!AG.find(x=>x.id===id))return;if(PR&&PR.j[id]&&PR.j[id].surum)try{await ciktiYukle(id)}catch(e){}busy=true;$('send').disabled=true;
+ addMsg('user',q);$('q').value='';base='';const wait=addMsg('assistant','Düşünüyor…',false);wait.querySelector('.say').remove();
+ let t;try{t=await answer(id,CHAT[id].slice(-10))}catch(e){t=canned(id,q)}
+ wait.remove();addMsg('assistant',t);if($('autoSpeak').checked)speak(t);busy=false;$('send').disabled=false}
+function speak(t){t=String(t).slice(0,1900);if(cap.tts){cap.tts.speak(t,{language:'tr'}).catch(()=>webSpeak(t));return}webSpeak(t)}
+function webSpeak(t){try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';const v=s.getVoices().find(v=>/^tr/i.test(v.lang));if(v)u.voice=v;s.speak(u)}catch(e){}}
+function stopSpeak(){try{cap.tts?.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t)});
+$('kf').addEventListener('submit',async e=>{e.preventDefault();const id=W.dataset.id,t=$('kq').value.trim();if(!t||!PR)return;
+ try{fromReal(await call('notEkle',PID,id,$('kwho').value,t));$('kq').value='';render();drawKanal()}catch(err){msg(err.message||String(err),1)}});
+$('ask').addEventListener('submit',e=>{e.preventDefault();ask($('q').value)});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ask(b.textContent==='Kendini anlat'?'Kendini kısaca anlatır mısın? Ne iş yapıyorsun?':b.textContent)});
+$('wX').onclick=()=>W.close();W.addEventListener('close',stopSpeak);
+W.addEventListener('click',e=>{if(e.target===W)W.close()});
+$('mic').onclick=()=>{const m=$('mic');
+ if(cap.dict){if(m.classList.contains('rec')){cap.dict.stop().catch(()=>{});return}base=$('q').value;cap.dict.start().catch(()=>m.classList.remove('rec'));return}
+ if(SR){if(rec){rec.stop();return}rec=new SR();rec.lang='tr-TR';rec.interimResults=false;m.classList.add('rec');
+  rec.onresult=e=>{$('q').value=e.results[0][0].transcript;ask($('q').value)};rec.onend=()=>{m.classList.remove('rec');rec=null};try{rec.start()}catch(e){rec=null;m.classList.remove('rec')}}};
+start();
+}
+</script>
+</body>
+</html>
