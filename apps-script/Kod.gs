@@ -178,12 +178,21 @@ function api_(method, url, body) {
 }
 
 /* ---------- proje listesi ve açma ---------- */
+/** Görev listesinde gösterilen kısa durum: çalışıyor / onay bekliyor / bitti / bekliyor. Yalnızca okur. */
+function gorevDurumu_(d) {
+  var js = Object.keys(d.j || {}).map(function (k) { return (d.j[k] || {}).st; });
+  if (!js.length) return '';
+  if (js.indexOf('c') >= 0) return 'çalışıyor';
+  if (js.indexOf('k') >= 0) return 'onay bekliyor';
+  if (js.every(function (x) { return x === 't' || x === 'x'; })) return 'bitti';
+  return d.okumaBitti ? 'bekliyor' : 'belgeler okunuyor';
+}
 function projeListesi() {
   guard_();
   var it = kokKlasor_().getFolders(), out = [];
   while (it.hasNext()) {
     var f = it.next();
-    try { var d = JSON.parse(dosyaOkuAd_(f, 'durum.json') || 'null'); if (d) out.push({ id: f.getId(), ad: d.ad, tarih: d.tarih, url: f.getUrl() }); } catch (e) {}
+    try { var d = JSON.parse(dosyaOkuAd_(f, 'durum.json') || 'null'); if (d) out.push({ id: f.getId(), ad: d.ad, tarih: d.tarih, url: f.getUrl(), durum: gorevDurumu_(d) }); } catch (e) {}
   }
   return out.sort(function (a, b) { return a.tarih < b.tarih ? 1 : -1; });
 }
