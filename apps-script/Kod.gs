@@ -431,23 +431,28 @@ function isGeriGonder(pid, ajan, not, adlar) {
   });
 }
 /* ---------- birim veri tabanı (şirketin ve partnerlerin kaynakları) ---------- */
-var BT_SINIRI = 60000;
+var BT_SINIRI = 120000;
 function btKlasor_() { return altKlasor_(kokKlasor_(), 'bilgi-tabani'); }
 /** Bir birime kalıcı veri tabanı bağlar: Drive dosya veya klasör linki (alt klasörler dahil). Okuma bilgiTabaniOku ile parça parça yapılır. */
 function bilgiTabaniBagla(ajan, url) {
   guard_();
   var id = driveIdAl_(url), kuyruk = [];
   var topla = function (k, yol, der) {
-    var fi = k.getFiles(); while (fi.hasNext() && kuyruk.length < 120) { var f = fi.next(); kuyruk.push({ id: f.getId(), ad: yol + f.getName() }); }
+    var fi = k.getFiles(); while (fi.hasNext() && kuyruk.length < 120) { var f = fi.next(); kuyruk.push({ id: f.getId(), ad: yol + f.getName(), mt: f.getMimeType() }); }
     if (der < 3) { var ki = k.getFolders(); while (ki.hasNext()) { var a = ki.next(); topla(a, yol + a.getName() + '/', der + 1); } }
   };
-  try { var f = DriveApp.getFileById(id); kuyruk.push({ id: f.getId(), ad: f.getName() }); }
-  catch (e) { topla(DriveApp.getFolderById(id), '', 0); }
-  if (!kuyruk.length) throw new Error('Linkte dosya bulunamadı.');
+  // Önce klasör olarak dene: DriveApp.getFileById bir klasör kimliğini de "dosya" diye kabul eder.
+  var tek = null; try { tek = DriveApp.getFileById(id); } catch (e) {}
+  if (!tek || tek.getMimeType() === MimeType.FOLDER) topla(DriveApp.getFolderById(id), '', 0);
+  else kuyruk.push({ id: tek.getId(), ad: tek.getName(), mt: tek.getMimeType() });
+  // Envanter tabloları önce, sonra belgeler, en son taranmış PDF ve görseller.
+  var sira = function (mt) { mt = mt || ''; return /spreadsheet|excel|csv/.test(mt) ? 0 : /document|word|text/.test(mt) ? 1 : mt === MimeType.PDF ? 2 : /^image\//.test(mt) ? 3 : 9; };
+  kuyruk = kuyruk.filter(function (x) { return sira(x.mt) < 9; }).sort(function (a, b) { return sira(a.mt) - sira(b.mt); });
+  if (!kuyruk.length) throw new Error('Linkte okunabilir dosya bulunamadı.');
   var k = btKlasor_();
   dosyaYaz_(k, ajan + '.txt', '');
   dosyaYaz_(k, ajan + '.kuyruk.json', JSON.stringify(kuyruk), 'application/json');
-  PropertiesService.getScriptProperties().setProperty('BT_' + ajan, JSON.stringify({ url: url, toplam: kuyruk.length, okunan: 0, kalan: kuyruk.length, karakter: 0, tarih: simdi_(), kim: kim_() }));
+  PropertiesService.getScriptProperties().setProperty('BT_' + ajan, JSON.stringify({ url: url, toplam: kuyruk.length, okunan: 0, kalan: kuyruk.length, karakter: 0, hatalar: [], tarih: simdi_(), kim: kim_() }));
   return bilgiTabaniBilgi(ajan);
 }
 /** Kuyruktaki dosyaları en fazla ~4 dakika okur; kalan varsa tekrar çağrılır. */
@@ -458,8 +463,8 @@ function bilgiTabaniOku(ajan) {
   var kuyruk = JSON.parse(dosyaOkuAd_(k, ajan + '.kuyruk.json') || '[]'), metin = dosyaOkuAd_(k, ajan + '.txt');
   while (kuyruk.length && Date.now() - bas < 240000 && metin.length < BT_SINIRI) {
     var x = kuyruk.shift(), t = null;
-    try { t = dosyaMetni_(DriveApp.getFileById(x.id), k); } catch (e) {}
-    if (t) { t = t.replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 12000); metin += (metin ? '\n\n' : '') + '=== ' + x.ad + ' ===\n' + t; b.okunan++; }
+    try { t = dosyaMetni_(DriveApp.getFileById(x.id), k); } catch (e) { b.hatalar = (b.hatalar || []).concat([x.ad + ': ' + String(e.message || e).slice(0, 120)]).slice(-10); }
+    if (t) { t = t.replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, /spreadsheet|excel|csv/.test(x.mt || '') ? 40000 : 12000); metin += (metin ? '\n\n' : '') + '=== ' + x.ad + ' ===\n' + t; b.okunan++; }
   }
   if (metin.length >= BT_SINIRI) { metin = metin.slice(0, BT_SINIRI); b.kesildi = kuyruk.length; kuyruk = []; }
   dosyaYaz_(k, ajan + '.txt', metin);

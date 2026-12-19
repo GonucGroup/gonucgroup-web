@@ -618,7 +618,7 @@ function isPanel(id){const s=PR&&PR.j[id];const key=JSON.stringify([PID,id,s,RUN
  $('isBox').innerHTML=h+'</div>';btGoster(id);
  if(s.surum&&$('ciktiD').open)ciktiYukle(id)}
 const BT={};
-async function btGoster(id){try{if(!(id in BT))BT[id]=await call('bilgiTabaniBilgi',id);const b=BT[id];if(W.dataset.id===id&&$('btOz'))$('btOz').textContent=b?`· bağlı: ${b.okunan} / ${b.toplam} dosya okundu${b.kalan?', '+b.kalan+' kaldı':''}, ${Math.round(b.karakter/1000)} bin karakter, ${b.tarih}`:'· bağlı değil'}catch(e){}}
+async function btGoster(id){try{if(!(id in BT))BT[id]=await call('bilgiTabaniBilgi',id);const b=BT[id];if(W.dataset.id===id&&$('btOz'))$('btOz').textContent=b?`· bağlı: ${b.okunan} / ${b.toplam} dosya okundu${b.kalan?', '+b.kalan+' kaldı':''}, ${Math.round(b.karakter/1000)} bin karakter${b.kesildi?', sınır doldu ('+b.kesildi+' dosya alınmadı)':''}${b.hatalar&&b.hatalar.length?', okunamayan: '+b.hatalar.length+' ('+b.hatalar.slice(0,3).join('; ')+')':''}, ${b.tarih}`:'· bağlı değil'}catch(e){}}
 async function ciktiYukle(id){const s=PR.j[id],k=PID+'@'+id+'@'+s.surum;
  if(!CIKTI[k]){try{CIKTI[k]=await call('ciktiGetir',PID,id)}catch(e){CIKTI[k]='';if($('cikti'))$('cikti').textContent='Çıktı okunamadı: '+(e.message||e);return}}
  if(W.dataset.id===id&&$('cikti'))$('cikti').textContent=CIKTI[k]}
