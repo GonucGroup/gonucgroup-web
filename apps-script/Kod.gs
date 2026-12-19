@@ -231,7 +231,7 @@ function dosyaOku(pid, fid) {
   var d = degistir_(pid, function (d) {
     d.dosyalar.forEach(function (x) {
       if (x.id !== fid) return;
-      x.durum = metin ? 'okundu' : (not ? 'hata' : 'atlandi'); x.karakter = metin ? metin.length : 0;
+      x.durum = metin ? 'okundu' : (not ? 'hata' : 'atlandi'); x.karakter = metin ? metin.length : 0; x.ox = 1;
       x.not = not || (metin ? '' : 'Bu dosya türü okunamıyor (çizim veya arşiv olabilir).');
     });
     if (d.dosyalar.every(function (x) { return x.durum !== 'bekliyor'; }) && !d.okumaBitti) {
@@ -247,7 +247,9 @@ function dosyaMetni_(file, projeKlasor) {
   var mt = file.getMimeType(), id = file.getId();
   if (mt === MimeType.GOOGLE_DOCS || mt === MimeType.GOOGLE_SLIDES) return api_('get', DAPI + id + '/export?mimeType=text/plain').getContentText();
   if (mt === MimeType.GOOGLE_SHEETS) return tabloMetni_(id);
-  if (/^text\/|json|xml|csv/.test(mt)) return file.getBlob().getDataAsString();
+  // Not: Office dosyalarının türünde de "openxmlformats" geçer; onlar zip'tir, düz metin değildir.
+  if (/^text\/|^application\/(json|xml)$|csv/.test(mt)) return file.getBlob().getDataAsString();
+  if (/dwg|dxf/i.test(mt) || /\.(dwg|dxf)$/i.test(file.getName())) return null;
   var hedef = null;
   if (mt === MimeType.PDF || /^image\//.test(mt) || /wordprocessing|msword|rtf|opendocument\.text/.test(mt)) hedef = 'application/vnd.google-apps.document';
   else if (/spreadsheet|ms-excel|opendocument\.spreadsheet/.test(mt)) hedef = 'application/vnd.google-apps.spreadsheet';
@@ -282,7 +284,10 @@ function tabloMetni_(id) {
 function hatalilariYenidenOku(pid) {
   guard_();
   return degistir_(pid, function (d) {
-    var n = 0; d.dosyalar.forEach(function (x) { if (x.durum === 'hata') { x.durum = 'bekliyor'; x.not = ''; n++; } });
+    var n = 0; d.dosyalar.forEach(function (x) {
+      // Hatalılar ve eski sürümde yanlış okunan Word/Excel (openxml) dosyaları yeniden okunur.
+      if (x.durum === 'hata' || (x.durum === 'okundu' && !x.ox && /openxmlformats/.test(x.mt || ''))) { x.durum = 'bekliyor'; x.not = ''; n++; }
+    });
     if (n) { d.okumaBitti = 0; olay_(d, n + ' dosya yeniden okunacak.'); }
   });
 }
@@ -447,7 +452,8 @@ function bilgiTabaniBagla(ajan, url) {
   else kuyruk.push({ id: tek.getId(), ad: tek.getName(), mt: tek.getMimeType() });
   // Envanter tabloları önce, sonra belgeler, en son taranmış PDF ve görseller.
   var sira = function (mt) { mt = mt || ''; return /spreadsheet|excel|csv/.test(mt) ? 0 : /document|word|text/.test(mt) ? 1 : mt === MimeType.PDF ? 2 : /^image\//.test(mt) ? 3 : 9; };
-  kuyruk = kuyruk.filter(function (x) { return sira(x.mt) < 9; }).sort(function (a, b) { return sira(a.mt) - sira(b.mt); });
+  var gor = {};
+  kuyruk = kuyruk.filter(function (x) { var a = x.ad.split('/').pop(); if (gor[a]) return false; gor[a] = 1; return sira(x.mt) < 9; }).sort(function (a, b) { return sira(a.mt) - sira(b.mt); });
   if (!kuyruk.length) throw new Error('Linkte okunabilir dosya bulunamadı.');
   var k = btKlasor_();
   dosyaYaz_(k, ajan + '.txt', '');
