@@ -190,7 +190,7 @@ function projeListesi() {
 function projeDurumu(pid) { guard_(); var d = durumOku_(pid); d.klasorUrl = DriveApp.getFolderById(pid).getUrl(); return d; }
 
 /** Yeni proje: Drive linkindeki dosyaları listeler (okuma ayrı ayrı yapılır). */
-function projeOlustur(ad, url, isler) {
+function projeOlustur(ad, url, isler, ekler) {
   guard_();
   ad = String(ad || '').trim().slice(0, 120); if (!ad) throw new Error('Proje adı yazın.');
   var id = driveIdAl_(url), dosyalar = [];
@@ -201,6 +201,11 @@ function projeOlustur(ad, url, isler) {
   };
   try { topla(DriveApp.getFolderById(id), '', 0); }
   catch (e) { var f = DriveApp.getFileById(id); dosyalar.push({ id: f.getId(), ad: f.getName(), mt: f.getMimeType(), boy: f.getSize(), durum: 'bekliyor' }); }
+  String(ekler || '').split(/[\s,]+/).filter(String).forEach(function (u) {
+    var eid = driveIdAl_(u);
+    try { var ef = DriveApp.getFileById(eid); dosyalar.push({ id: ef.getId(), ad: 'Ortak/' + ef.getName(), mt: ef.getMimeType(), boy: ef.getSize(), durum: 'bekliyor' }); }
+    catch (e) { var ek = DriveApp.getFolderById(eid); topla(ek, 'Ortak/' + ek.getName() + '/', 1); }
+  });
   if (!dosyalar.length) throw new Error('Linkte dosya bulunamadı.');
 
   var klasor = kokKlasor_().createFolder(ad + ' · ' + simdi_().replace(/[:.]/g, '-'));
@@ -326,7 +331,7 @@ function ajanCalistir(pid, tanim) {
   if (is.st === 't') throw new Error('Bu iş zaten onaylandı.');
   if (!d.okumaBitti) throw new Error('Önce dosyaların okunması bitmeli.');
   var eksik = (tanim.dep || []).filter(function (x) { return x.id !== 'in' && d.j[x.id] && d.j[x.id].st !== 't' && d.j[x.id].st !== 'x'; });
-  if (eksik.length) throw new Error('Önce şu işler onaylanmalı: ' + eksik.map(function (x) { return x.n; }).join(', '));
+  if (eksik.length && !is.dogrudan) throw new Error('Önce şu işler onaylanmalı: ' + eksik.map(function (x) { return x.n; }).join(', '));
   degistir_(pid, function (d) { d.j[id].st = 'c'; olay_(d, tanim.n + ' işe başladı.'); });
 
   try {
@@ -335,7 +340,7 @@ function ajanCalistir(pid, tanim) {
       .map(function (x) { return '=== ' + x.n + ' ÇIKTISI (onaylı) ===\n' + cikti_(pid, x.id); });
     if (id !== 'evrak' && d.j.evrak && d.j.evrak.st === 't' && !(tanim.dep || []).some(function (x) { return x.id === 'evrak'; }))
       girdiler.unshift('=== Evrak alım ve özet ÇIKTISI (onaylı) ===\n' + cikti_(pid, 'evrak'));
-    var notlar = (is.notlar || []).filter(function (n) { return n.tur !== 'onay'; });
+    var notlar = (is.notlar || []).filter(function (n) { return n.tur !== 'onay' && n.tur !== 'gorev'; });
     var onceki = is.surum ? cikti_(pid, id) : '';
 
     var sistem = [
@@ -346,7 +351,7 @@ function ajanCalistir(pid, tanim) {
         (tanim.ek ? '\n' + tanim.ek : '') }
     ];
     var talep = [];
-    if (is.talimat) talep.push('Koordinatörün bu iş için talimatı: ' + is.talimat);
+    if (is.talimat) talep.push((is.dogrudan ? 'Yöneticinin sana verdiği görev (öncelikli, bunu yap): ' : 'Koordinatörün bu iş için talimatı: ') + is.talimat);
     if (girdiler.length) talep.push(girdiler.join('\n\n'));
     if (onceki && notlar.length) talep.push('=== SENİN ÖNCEKİ ÇIKTIN ===\n' + onceki + '\n\n=== KONTROL EDEN VE DANIŞMAN NOTLARI ===\n' +
       notlar.map(function (n) { return '- ' + n.kim + ' (' + n.tarih + '): ' + n.metin; }).join('\n') + '\n\nNotlara göre çıktını düzelt ve tamamını yeniden yaz.');
@@ -406,6 +411,18 @@ function isGeriGonder(pid, ajan, not, adlar) {
     s.st = 'b'; s.rv = (s.rv || 0) + 1;
     s.notlar.push({ tur: 'geri', kim: kim_(), tarih: simdi_(), metin: not.slice(0, 1500) });
     olay_(d, (adlar && adlar[ajan] || ajan) + ' düzeltmeye geri gönderildi (' + kim_() + '): ' + not);
+  });
+}
+/** Birime doğrudan görev: önceki masaları beklemeden belgelerle çalışır. */
+function gorevVer(pid, ajan, talimat, adlar) {
+  guard_();
+  talimat = String(talimat || '').trim(); if (!talimat) throw new Error('Görevi yazın.');
+  return degistir_(pid, function (d) {
+    var s = d.j[ajan]; if (!s) throw new Error('Bu iş projede yok.');
+    if (s.st === 'c') throw new Error('Agent şu an çalışıyor.');
+    s.talimat = talimat.slice(0, 2000); s.dogrudan = true; s.st = 'b';
+    s.notlar.push({ tur: 'gorev', kim: kim_(), tarih: simdi_(), metin: s.talimat });
+    olay_(d, kim_() + ' → ' + (adlar && adlar[ajan] || ajan) + ' birimine görev verdi: ' + s.talimat.slice(0, 160));
   });
 }
 /** Danışman / fiziki personel notu: agent bir sonraki çalışmasında dikkate alır. */

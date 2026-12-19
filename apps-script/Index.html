@@ -156,7 +156,7 @@ dialog#win::backdrop{background:rgba(8,14,11,.62)}
 <main class="pad">
  <div class="wrap">
   <div class="intake">
-   <div class="box"><form id="upf"><label for="pad">İş Geliştirme · yeni proje</label><div class="r"><input id="pad" placeholder="Proje adı (ör. MEB ilkokul, 16 derslik)"></div><div class="r" style="margin-top:6px"><input id="drv" placeholder="İşveren dosyalarının Google Drive klasör linki"><button class="pri">Projeyi başlat</button></div></form><div id="upst" class="small mute" style="margin-top:6px"></div></div>
+   <div class="box"><form id="upf"><label for="pad">İş Geliştirme · yeni proje</label><div class="r"><input id="pad" placeholder="Proje adı (ör. MEB ilkokul, 16 derslik)"></div><div class="r" style="margin-top:6px"><input id="drv" placeholder="İşveren dosyalarının Google Drive klasör linki"><button class="pri">Projeyi başlat</button></div><div class="r" style="margin-top:6px"><input id="ekl" placeholder="Ortak paket dosyaları (isteğe bağlı, linkleri boşlukla ayırın)"></div></form><div id="upst" class="small mute" style="margin-top:6px"></div></div>
    <div class="box" id="sumBox"></div>
   </div>
   <div class="legend" id="legend"></div>
@@ -243,7 +243,7 @@ const AG=[
  {id:'pey',dp:'to',n:'Peyzaj ve kurumlar',r:'Çevre düzenleme, kurum bağlantıları',d:'Peyzaj ve çevre düzenleme kalemlerini çıkarır; elektrik, su, kanalizasyon ve doğalgaz bağlantıları için hangi kurumdan görüş gerektiğini listeler.',in:'Peyzaj ve vaziyet planı, altyapı projeleri',out:'Peyzaj metraj cetveli, kurum listesi'},
  {id:'fiyat',dp:'to',n:'Birim fiyat ve maliyet',r:'Miktar × birim fiyat',d:'Her metraj kalemine birim fiyat tabanından veya taşeron tekliflerinden fiyat bulur, miktarla çarpıp maliyeti çıkarır. Fiyat bulamazsa "fiyat yok" yazar.',in:'Metraj cetvelleri, birim fiyat tabanı, teklifler',out:'Maliyet tablosu'},
  {id:'tem',dp:'fin',n:'Teminat',r:'Banka teminat mektubu',d:'İhalenin istediği geçici teminat şartını okur, banka limitlerine göre teminat mektubu talebini hazırlar. Bankaya başvuruyu insan yapar.',in:'İdari şartname, banka limitleri',out:'Teminat mektubu talebi'},
- {id:'mak',dp:'mak',n:'Makine ve ekipman',r:'Ekipman ihtiyacı',d:'İşin gerektirdiği makine ve ekipmanı çıkarır, mevcut makine listesiyle karşılaştırır, kiralanacakları gösterir.',in:'Özet, makine listesi',out:'Ekipman planı, kiralık listesi'},
+ {id:'mak',dp:'mak',n:'Makine, ekipman ve tesis',r:'Ekipman, iş makinesi, şantiye tesisi',d:'İşin gerektirdiği iş makinelerini, ekipmanı ve şantiye tesis ihtiyaçlarını (şantiye binaları, konteyner, depo, şantiye elektriği ve suyu, çit, vinç yerleşimi) iş kalemleri ve süreye göre çıkarır; sayı, kapasite ve süre yazar, mevcut makine listesiyle karşılaştırır, kiralanacakları gösterir.',in:'Şartnameler, projeler, keşif ve poz listesi, makine listesi',out:'İş makinesi ve ekipman planı, şantiye tesis listesi, kiralık listesi'},
  {id:'pers',dp:'ik',n:'Personel ve CV',r:'Kadro ve CV eşleştirme',d:'Şartnamedeki anahtar personel ve sayıyı çıkarır, şirket CV\'leriyle eşleştirir, eksik kadroyu gösterir.',in:'Özet, personel CV\'leri',out:'Personel planı, CV paketi'}
 ];
 const HU=[
@@ -488,7 +488,7 @@ function fromReal(d){PR=d;const j={};
  JB.forEach(x=>{const s=d.j[x.a]||{st:'b'};j[x.a]={st:s.st,p:s.st==='c'?50:(s.st==='b'?0:100),rv:s.rv||0}});
  SC.real={t:d.ad,rv:'',sum:[],jobs:jobsText(d)};
  S={sc:'real',step:1,j,log:d.log||[],up:d.url,end:JB.every(x=>j[x.a].st==='t'||j[x.a].st==='x')?1:0}}
-function hazir(id){if(!PR||!PR.j[id])return false;const s=PR.j[id];if(s.st!=='b'||RUNS.has(id))return false;
+function hazir(id){if(!PR||!PR.j[id])return false;const s=PR.j[id];if(s.st!=='b'||RUNS.has(id))return false;if(s.dogrudan&&PR.okumaBitti)return true;
  return JB.find(x=>x.a===id).dep.every(d=>d==='in'?!!PR.okumaBitti:PR.j[d]&&(PR.j[d].st==='t'||PR.j[d].st==='x'))}
 function msg(t,err){$('calst').innerHTML=t?`<span class="${err?'err':''}">${esc(t)}</span>`:''}
 function sumHTML(){if(!PR)return`<h3 style="font-size:15px">Proje özeti</h3><p class="small mute" style="margin:6px 0 0">Evrak alım agent'ı dosyaları okuyunca özet burada görünür.</p>`;
@@ -509,7 +509,7 @@ async function okuDevam(){if(!PR||PR.okumaBitti||OKUYOR)return;OKUYOR=true;const
  catch(e){msg('Okuma hatası: '+(e.message||e),1)}finally{OKUYOR=false}}
 async function calistir(id){if(RUNS.has(id)||!PR)return;const pid=PID;RUNS.add(id);S.j[id].st='c';S.j[id].p=50;render();msg(NAME[id]+' çalışıyor… (bir iki dakika sürebilir)');
  try{const d=await call('ajanCalistir',pid,tanim(id));if(pid===PID){fromReal(d);render();flyAll([[id,JB.find(x=>x.a===id).h]])}msg(NAME[id]+' bitirdi, onay bekliyor.')}
- catch(e){msg(NAME[id]+': '+(e.message||e),1);RUNS.delete(id);await yenile()}finally{RUNS.delete(id)}}
+ catch(e){msg(NAME[id]+': '+(e.message||e),1);RUNS.delete(id);await yenile()}finally{RUNS.delete(id);if($('win').open)fillWin()}}
 async function hazirlariCalistir(){if(!PR){msg('Önce bir proje seçin.',1);return}if(!PR.okumaBitti){msg('Dosyalar henüz okunuyor.');return}
  const l=JB.filter(x=>hazir(x.a)).map(x=>x.a);if(!l.length){msg('Çalışmaya hazır iş yok. Kontrolde bekleyen işleri onaylayın.');return}
  $('calistir').disabled=true;try{for(const id of l)await calistir(id)}finally{$('calistir').disabled=false}}
@@ -520,7 +520,7 @@ $('yenile').onclick=()=>{msg('');PID?yenile():listele()};
 $('calistir').onclick=hazirlariCalistir;
 $('upf').addEventListener('submit',async e=>{e.preventDefault();const ad=$('pad').value.trim(),u=$('drv').value.trim();
  if(!ad||!u){msg('Proje adı ve Drive linki gerekli.',1);return}msg('Drive klasörü taranıyor…');
- try{const id=await call('projeOlustur',ad,u,JB.map(x=>x.a));$('pad').value='';$('drv').value='';await listele(id)}catch(err){msg('Proje başlatılamadı: '+(err.message||err),1)}});
+ try{const id=await call('projeOlustur',ad,u,JB.map(x=>x.a),$('ekl').value.trim());$('pad').value='';$('drv').value='';$('ekl').value='';await listele(id)}catch(err){msg('Proje başlatılamadı: '+(err.message||err),1)}});
 $('sumBox').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openWin(b.dataset.open)});
 let Z=1;
 function zoom(z,first){const st=$('stage'),cx=(st.scrollLeft+st.clientWidth/2)/st.scrollWidth,cy=(st.scrollTop+st.clientHeight/2)/st.scrollHeight;
@@ -566,7 +566,7 @@ function isPanel(id){const s=PR&&PR.j[id];const key=JSON.stringify([PID,id,s,RUN
  if($('isNot')&&$('isNot').value&&ISKEY.startsWith(JSON.stringify([PID,id]).slice(0,-1)))return;ISKEY=key;
  if(!PR||!s){$('isBox').innerHTML='<div class="isp small mute">Bir proje seçin veya yeni proje başlatın.</div>';return}
  let h='<div class="isp">';
- if(s.talimat)h+=`<p class="small" style="margin:0 0 8px"><b>Koordinatör talimatı:</b> ${esc(s.talimat)}</p>`;
+ if(s.talimat)h+=`<p class="small" style="margin:0 0 8px"><b>${s.dogrudan?'Verilen görev':'Koordinatör talimatı'}:</b> ${esc(s.talimat)}</p>`;
  if(s.hata&&s.st==='b')h+=`<p class="small err">Son deneme hata verdi: ${esc(s.hata)}</p>`;
  const b=[];
  if(RUNS.has(id)||s.st==='c')h+='<p class="small">Agent çalışıyor…</p>';
@@ -576,9 +576,10 @@ function isPanel(id){const s=PR&&PR.j[id];const key=JSON.stringify([PID,id,s,RUN
  if(s.st==='x')b.push('<button data-act="ac">Bu işi aç</button>');
  if(b.length)h+=`<textarea id="isNot" rows="2" placeholder="${s.st==='k'||s.st==='t'?'Not: onayda isteğe bağlı, düzeltmede ne değişecek yazın':'Agent\'a ek not (isteğe bağlı)'}"></textarea><div class="ib">${b.join('')}</div>`;
  else if(s.st==='b'&&!RUNS.has(id))h+=`<p class="small mute">Önceki işler onaylanınca çalışabilir: ${JB.find(x=>x.a===id).dep.map(d=>NAME[d]).join(', ')}.</p>`;
+ if(s.st!=='c'&&!RUNS.has(id))h+=`<details class="gv"${s.dogrudan||s.surum?'':' open'}><summary class="small"><b>Bu birime görev ver</b> (önceki masaları beklemeden belgelerle çalışır)</summary><textarea id="gvT" rows="3" placeholder="Ör. Bu okul için iş makinesi, ekipman ve şantiye tesis ihtiyaçlarını çıkar."></textarea><div class="ib"><button class="pri" data-act="gorev">Görevi ver ve çalıştır</button></div></details>`;
  h+='<p id="isErr" class="small err"></p>';
  if(s.surum)h+=`<details id="ciktiD"${s.st==='k'?' open':''}><summary>Çıktı · sürüm ${s.surum}${s.zaman?' · '+esc(s.zaman):''}</summary>${s.dosyaUrl?`<a class="small" href="${s.dosyaUrl}" target="_blank" rel="noopener">Drive'da aç</a>`:''}<div id="cikti" class="cikti">Yükleniyor…</div></details>`;
- const nl=(s.notlar||[]).slice(-6);if(nl.length)h+=`<details><summary class="small">Notlar (${s.notlar.length})</summary><ul class="flist">${nl.map(n=>`<li><b>${n.tur==='onay'?'Onay':n.tur==='geri'?'Düzeltme':'Not'}</b> · ${esc(n.kim)} · ${esc(n.tarih)}${n.metin?': '+esc(n.metin):''}</li>`).join('')}</ul></details>`;
+ const nl=(s.notlar||[]).slice(-6);if(nl.length)h+=`<details><summary class="small">Notlar (${s.notlar.length})</summary><ul class="flist">${nl.map(n=>`<li><b>${n.tur==='onay'?'Onay':n.tur==='geri'?'Düzeltme':n.tur==='gorev'?'Görev':'Not'}</b> · ${esc(n.kim)} · ${esc(n.tarih)}${n.metin?': '+esc(n.metin):''}</li>`).join('')}</ul></details>`;
  $('isBox').innerHTML=h+'</div>';
  if(s.surum&&$('ciktiD').open)ciktiYukle(id)}
 async function ciktiYukle(id){const s=PR.j[id],k=PID+'@'+id+'@'+s.surum;
@@ -586,6 +587,7 @@ async function ciktiYukle(id){const s=PR.j[id],k=PID+'@'+id+'@'+s.surum;
  if(W.dataset.id===id&&$('cikti'))$('cikti').textContent=CIKTI[k]}
 $('isBox').addEventListener('toggle',e=>{if(e.target.id==='ciktiD'&&e.target.open)ciktiYukle(W.dataset.id)},true);
 $('isBox').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const id=W.dataset.id,n=($('isNot')?.value||'').trim(),act=b.dataset.act;
+ if(act==='gorev'){const g=($('gvT')?.value||'').trim();if(!g){$('isErr').textContent='Görevi yazın.';return}b.disabled=true;try{fromReal(await call('gorevVer',PID,id,g,NAME));ISKEY='';render();calistir(id)}catch(err){b.disabled=false;$('isErr').textContent=err.message||String(err)}return}
  if(act==='geri'&&!n){$('isErr').textContent='Neyin düzeltileceğini nota yazın.';$('isNot').focus();return}
  b.disabled=true;$('isErr').textContent='';
  try{if(act==='run'){if(n)await call('notEkle',PID,id,'',n);ISKEY='';calistir(id);return}
