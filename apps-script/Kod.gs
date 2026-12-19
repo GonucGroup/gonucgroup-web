@@ -265,11 +265,26 @@ function dosyaMetni_(file, projeKlasor) {
   return metin;
 }
 function tabloMetni_(id) {
-  var bilgi = JSON.parse(api_('get', 'https://sheets.googleapis.com/v4/spreadsheets/' + id + '?fields=sheets.properties(sheetId,title)').getContentText());
-  return (bilgi.sheets || []).slice(0, 15).map(function (s) {
-    var csv = api_('get', 'https://docs.google.com/spreadsheets/d/' + id + '/export?format=csv&gid=' + s.properties.sheetId).getContentText();
-    return '### Sayfa: ' + s.properties.title + '\n' + csv;
+  // Sheets API gerektirmez: tabloyu HTML zip olarak dışa aktarır, her sayfayı satır satır metne çevirir.
+  var zip = api_('get', DAPI + id + '/export?mimeType=application/zip').getBlob();
+  zip.setContentType('application/zip');
+  return Utilities.unzip(zip).filter(function (b) { return /\.html?$/i.test(b.getName()); }).slice(0, 15).map(function (b) {
+    var h = b.getDataAsString('UTF-8');
+    var satirlar = (h.match(/<tr[\s\S]*?<\/tr>/gi) || []).map(function (tr) {
+      return (tr.match(/<t[dh][\s\S]*?<\/t[dh]>/gi) || []).map(function (td) {
+        return td.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
+      }).join('\t').replace(/\t+$/, '');
+    }).filter(function (s) { return s.replace(/\t/g, '').trim(); });
+    return '### Sayfa: ' + b.getName().replace(/\.html?$/i, '') + '\n' + satirlar.join('\n');
   }).join('\n\n');
+}
+/** Okunamayan dosyaları yeniden okuma sırasına koyar. */
+function hatalilariYenidenOku(pid) {
+  guard_();
+  return degistir_(pid, function (d) {
+    var n = 0; d.dosyalar.forEach(function (x) { if (x.durum === 'hata') { x.durum = 'bekliyor'; x.not = ''; n++; } });
+    if (n) { d.okumaBitti = 0; olay_(d, n + ' dosya yeniden okunacak.'); }
+  });
 }
 function claudePdfOku_(file) {
   var b64 = Utilities.base64Encode(file.getBlob().getBytes());

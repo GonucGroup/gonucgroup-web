@@ -501,7 +501,7 @@ function hazir(id){if(!PR||!PR.j[id])return false;const s=PR.j[id];if(s.st!=='b'
 function msg(t,err){$('calst').innerHTML=t?`<span class="${err?'err':''}">${esc(t)}</span>`:''}
 function sumHTML(){if(!PR)return`<h3 style="font-size:15px">Proje özeti</h3><p class="small mute" style="margin:6px 0 0">Evrak alım agent'ı dosyaları okuyunca özet burada görünür.</p>`;
  const e=PR.j.evrak||{},fl=PR.dosyalar;
- const dl=`<details${PR.okumaBitti?'':' open'}><summary class="small">Dosyalar (${fl.filter(f=>f.durum==='okundu').length} / ${fl.length} okundu)</summary><ul class="flist">${fl.map(f=>`<li>${esc(f.ad)} · ${f.durum==='okundu'?Math.round(f.karakter/1000)+' bin karakter':f.durum==='bekliyor'?'bekliyor':'<span class="err">'+esc(f.not||f.durum)+'</span>'}</li>`).join('')}</ul></details>`;
+ const nh=fl.filter(f=>f.durum==='hata').length;const dl=`${nh&&PR.okumaBitti?`<button type="button" data-reread="1" class="small">Hatalı ${nh} dosyayı yeniden oku</button>`:''}<details${PR.okumaBitti?'':' open'}><summary class="small">Dosyalar (${fl.filter(f=>f.durum==='okundu').length} / ${fl.length} okundu)</summary><ul class="flist">${fl.map(f=>`<li>${esc(f.ad)} · ${f.durum==='okundu'?Math.round(f.karakter/1000)+' bin karakter':f.durum==='bekliyor'?'bekliyor':'<span class="err">'+esc(f.not||f.durum)+'</span>'}</li>`).join('')}</ul></details>`;
  return`<h3 style="font-size:15px">Proje özeti${e.surum?' · '+ST[e.st][0].toLocaleLowerCase('tr'):''}</h3>${e.surum?`<p class="small" style="margin:6px 0">${esc(e.ozet||'')}…</p><button type="button" data-open="evrak">Özetin tamamı</button>`:`<p class="small mute" style="margin:6px 0 0">${PR.okumaBitti?'Dosyalar okundu. "Hazır işleri çalıştır" ile evrak alım agent\'ını başlatın.':'Dosyalar okunuyor…'}</p>`}${dl}`}
 async function listele(sec){
  try{const l=await call('projeListesi');
@@ -529,7 +529,7 @@ $('calistir').onclick=hazirlariCalistir;
 $('upf').addEventListener('submit',async e=>{e.preventDefault();const ad=$('pad').value.trim(),u=$('drv').value.trim();
  if(!ad||!u){msg('Proje adı ve Drive linki gerekli.',1);return}msg('Drive klasörü taranıyor…');
  try{const id=await call('projeOlustur',ad,u,JB.map(x=>x.a),$('ekl').value.trim());$('pad').value='';$('drv').value='';$('ekl').value='';await listele(id)}catch(err){msg('Proje başlatılamadı: '+(err.message||err),1)}});
-$('sumBox').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openWin(b.dataset.open)});
+$('sumBox').addEventListener('click',async e=>{if(e.target.closest('[data-reread]')){try{fromReal(await call('hatalilariYenidenOku',PID));render();okuDevam()}catch(err){msg(err.message||String(err),1)}return}const b=e.target.closest('[data-open]');if(b)openWin(b.dataset.open)});
 let Z=1;
 function zoom(z,first){const st=$('stage'),cx=(st.scrollLeft+st.clientWidth/2)/st.scrollWidth,cy=(st.scrollTop+st.clientHeight/2)/st.scrollHeight;
  Z=Math.min(4,Math.max(1,z));$('scene').style.width=(Z*100)+'%';
