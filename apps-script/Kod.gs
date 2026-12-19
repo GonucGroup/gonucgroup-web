@@ -1,3 +1,120 @@
+/**
+ * Gönüç Ofis 2.0 · dijital ofis platformu (Google Apps Script web uygulaması)
+ *
+ * - doGet: platform sayfasını (Index.html) sunar.
+ * - askAgent: masa penceresindeki soruyu Claude API'ye iletir.
+ *   API anahtarı yalnızca Komut dosyası özelliklerinde durur (CLAUDE_API_KEY).
+ *   Sayfaya veya bu dosyaya anahtar yazmayın.
+ */
+
+var DEFAULT_MODEL = 'claude-sonnet-5-5';
+var MAX_PER_MINUTE = 30;   // dakikada en fazla soru (tüm kullanıcılar toplamı)
+var MAX_PER_DAY = 500;     // günde en fazla soru
+
+/**
+ * Giriş: önce erişim listesi kontrolü, sonra yönlendirme sayfası (Giris).
+ * ?sayfa=ofis ile Dijital Ofis (Index) açılır.
+ */
+function doGet(e) {
+  if (!isAllowed_()) {
+    return HtmlService.createHtmlOutput('<p style="font:16px sans-serif;padding:24px">Bu platforma erişiminiz yok. Gönüç Grup yöneticinizden erişim isteyin.</p>')
+      .setTitle('Gönüç Group');
+  }
+  var sayfa = (e && e.parameter && e.parameter.sayfa) || '';
+  if (sayfa === 'ofis') {
+    return HtmlService.createHtmlOutputFromFile('Index')
+      .setTitle('Gönüç Ofis 2.0')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  }
+  var t = HtmlService.createTemplateFromFile('Giris');
+  t.email = Session.getActiveUser().getEmail();
+  t.ofisUrl = 'https://www.gonucgroup.com/dijitalofis/';
+  t.ihaleUrl = 'https://platform.gonucgroup.com/';
+  return t.evaluate()
+    .setTitle('Gönüç Group · Platform')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+/**
+ * Sayfadan çağrılır: google.script.run.askAgent(system, messages)
+ * system: agent'ın rol talimatı (metin)
+ * messages: [{role:'user'|'assistant', content:'...'}]
+ * Dönüş: agent'ın cevabı (metin)
+ */
+function askAgent(system, messages) {
+  var props = PropertiesService.getScriptProperties();
+  var key = props.getProperty('CLAUDE_API_KEY');
+  if (!isAllowed_()) throw new Error('Bu platforma erişiminiz yok.');
+  if (!key) throw new Error('CLAUDE_API_KEY tanımlı değil (Proje ayarları > Komut dosyası özellikleri).');
+  checkLimits_();
+
+  var msgs = (Array.isArray(messages) ? messages : []).slice(-10).map(function (m) {
+    return {
+      role: m && m.role === 'assistant' ? 'assistant' : 'user',
+      content: String((m && m.content) || '').slice(0, 2000)
+    };
+  }).filter(function (m) { return m.content; });
+  if (!msgs.length || msgs[msgs.length - 1].role !== 'user') throw new Error('Soru boş.');
+
+  var res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    payload: JSON.stringify({
+      model: props.getProperty('CLAUDE_MODEL') || DEFAULT_MODEL,
+      max_tokens: 400,
+      system: String(system || '').slice(0, 6000),
+      messages: msgs
+    }),
+    muteHttpExceptions: true
+  });
+
+  var code = res.getResponseCode();
+  var body = JSON.parse(res.getContentText() || '{}');
+  if (code !== 200) {
+    console.error('Claude API hatası', code, res.getContentText());
+    throw new Error('Agent şu an cevap veremiyor (' + code + ').');
+  }
+  return (body.content || []).map(function (b) { return b.text || ''; }).join('').trim();
+}
+
+/**
+ * Erişim listesi: Proje ayarları > Komut dosyası özellikleri > ALLOWED_EMAILS
+ * (virgülle ayrılmış e-postalar). Listede olmayan platformu açamaz ve soru soramaz.
+ */
+function isAllowed_() {
+  var email = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+  if (!email) return false;
+  var list = String(PropertiesService.getScriptProperties().getProperty('ALLOWED_EMAILS') || '')
+    .toLowerCase().split(/[\s,;]+/).filter(String);
+  return list.indexOf(email) !== -1;
+}
+
+/** Basit kullanım sınırı: dakika ve gün toplamı. */
+function checkLimits_() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    var cache = CacheService.getScriptCache();
+    var now = new Date();
+    var mKey = 'm' + Utilities.formatDate(now, 'Etc/UTC', 'yyyyMMddHHmm');
+    var dKey = 'd' + Utilities.formatDate(now, 'Europe/Istanbul', 'yyyyMMdd');
+    var m = Number(cache.get(mKey) || 0), d = Number(cache.get(dKey) || 0);
+    if (m >= MAX_PER_MINUTE || d >= MAX_PER_DAY) throw new Error('Soru sınırına ulaşıldı, biraz sonra tekrar deneyin.');
+    cache.put(mKey, String(m + 1), 120);
+    cache.put(dKey, String(d + 1), 21600); // önbellek en fazla 6 saat tutar
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Kurulumdan sonra editörde bir kez çalıştırın: izin verir ve bağlantıyı dener. */
+function testAgent() {
+  var t = askAgent('Sen bir test agentısın. Türkçe tek cümle cevap ver.', [{ role: 'user', content: 'Merhaba, çalışıyor musun?' }]);
+  console.log(t);
+}
 
 /* =====================================================================
  * GERÇEK PROJE AKIŞI
