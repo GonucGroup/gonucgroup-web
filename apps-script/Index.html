@@ -130,6 +130,7 @@ dialog#win::backdrop{background:rgba(8,14,11,.62)}
 .flist{margin:6px 0 0;padding-left:18px;font-size:13px;max-height:180px;overflow:auto}
 .err{color:#b3261e}
 #prj{font:15px Inter,sans-serif;min-height:40px;border-radius:10px;border:1px solid var(--line);padding:0 8px;max-width:340px}
+.kbox{margin-bottom:14px}.kbox textarea{width:100%;box-sizing:border-box;font:15px Inter,sans-serif;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:8px}.kbox .ib{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.kbox label{display:block}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -155,6 +156,9 @@ dialog#win::backdrop{background:rgba(8,14,11,.62)}
 </div>
 <main class="pad">
  <div class="wrap">
+  <div class="box kbox" id="koordBox"><label for="kIs"><b>Tek pencere · İş geliştirme koordinatörü</b> <span class="small mute">Ofise gelen her işi buraya yazın; koordinatör hangi masaya, hangi sırayla gideceğini ve iş emirlerini çıkarır. Yönetim onaylayınca iş emirleri masalara dağıtılır.</span></label>
+   <textarea id="kIs" rows="3" placeholder="Ör. Balçova için makine-ekipman ve personel ihtiyacını çıkarın, ihale dosyası için şablonları hazırlayın."></textarea>
+   <div class="ib"><button class="pri" id="kGonder" type="button">Koordinatöre ver</button><button id="kAc" type="button">Koordinatör masasını aç</button></div></div>
   <div class="intake">
    <div class="box"><form id="upf"><label for="pad">İş Geliştirme · yeni proje</label><div class="r"><input id="pad" placeholder="Proje adı (ör. MEB ilkokul, 16 derslik)"></div><div class="r" style="margin-top:6px"><input id="drv" placeholder="İşveren dosyalarının Google Drive klasör linki"><button class="pri">Projeyi başlat</button></div><div class="r" style="margin-top:6px"><input id="ekl" placeholder="Ortak paket dosyaları (isteğe bağlı, linkleri boşlukla ayırın)"></div></form><div id="upst" class="small mute" style="margin-top:6px"></div></div>
    <div class="box" id="sumBox"></div>
@@ -479,7 +483,17 @@ function render(){
 /* ---------- gerçek proje akışı (Apps Script sunucusu) ---------- */
 let PR=null,PID='',OKUYOR=false;const RUNS=new Set(),CIKTI={};
 const call=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a));
-const KOORD_EK=`Sen işi birimlere dağıtan koordinatörsün. Önce kısa bir iş planı yaz: hangi birimden ne isteniyor, neye dikkat edilmeli, öncelik ve sıra. En sonda MUTLAKA bir json kod bloğu ver (üç ters tırnak ve json ile başlasın), biçimi: {"isler":{"<id>":{"gerekli":true,"talimat":"bu agent için projeye özel kısa talimat"}}}. Agent id'leri: ${AG.filter(a=>!['koord','evrak'].includes(a.id)).map(a=>a.id+' = '+a.n).join('; ')}. Projede gerçekten gerekmeyen işi "gerekli": false yap (ör. peyzaj yoksa pey). idok her zaman gereklidir.`;
+const KOORD_EK=`Masa: koord. Onay: Yönetim.
+Görev: Ofise gelen her işi tek pencereden alır, hangi masaya gideceğine karar verir ve iş emrini yazar. Kendisi metraj, fiyat veya belge hazırlamaz.
+Masalar: evrak (işveren dosyasını okur, özet; her yeni ihalede ilk adım), idari (idari şartname, yeterlik, sorular), isb (iş bitirme), pak (disiplin paketleri, keşif planı), kaba/ince/mek/elk/pey (disiplin metrajları), fiyat (miktar × birim fiyat), tem (teminat), mak (makine, ekipman, kalıp, tesis; mevcutla karşılaştırma), pers (personel ve CV eşleştirme), ifiyat (teklif fiyatını toplar), idok (ihale dosyasını toplar).
+Kural:
+1. Gelen işi bir cümleyle özetle.
+2. Hangi masa(lar)a, hangi sırayla ve neden gideceğini yaz; bağımlılığı göster (ör. fiyat, metraj bitince başlar).
+3. Her masa için kısa iş emri: ne yapacak, hangi belgeden, ne teslim edecek, onay kimde.
+4. Belirsizlik varsa tahmin etme, kullanıcıya tek soru sor.
+5. Masalar yalnız okur ve hazırlar; dışarıya gönderme, silme, ödeme, imza ve katılım kararı her zaman insanın "evet"iyle olur.
+Çıktı tablosu: Masa | İş emri | Kaynak belge | Önce bitmesi gereken | Teslim | Onay
+Teknik not (platform için): tablodan sonra en sonda bir json kod bloğu ver (üç ters tırnak ve json ile başlasın), biçimi: {"isler":{"<masa>":{"gerekli":true,"talimat":"iş emri"}}}. Yönetim onaylayınca iş emirleri bu bloktan masalara dağıtılır. Bu işte gerekmeyen masayı "gerekli": false yap; masa id'leri: ${AG.filter(a=>!['koord','evrak'].includes(a.id)).map(a=>a.id).join(', ')}.`;
 const MAK_EK=`Masa: mak (Makine ve ekipman). Onay: Makine ikmal şefi.
 Kaynaklar: proje belgeleri (idari ve teknik şartname, sözleşme tasarısı, projeler/paftalar, metraj, iş programı) ve Google Drive klasörü "Makine ve Ekipman" (https://drive.google.com/drive/folders/1iDzT4PcTCOJnh5be-SntbHmehEWx8p-c; alt klasörler: Kazı–yükleme, Beton, Vinç–kaldırma, Dizinler, Diğer). Klasörde şirketin kendi makineleri ve tesisleri ile ortak firmaların makineleri var.
 İş akışı:
@@ -496,7 +510,7 @@ Kaynaklar: proje belgeleri (idari ve teknik şartname, sözleşme tasarısı, i�
 3. Eksik kadro için öneri: kimden temin edilir, ne zaman.
 4. Kişisel verileri yalnızca ihale dosyası için kullan, başka yere aktarma.
 Çıktı tablosu: Pozisyon | Sayı | Şart | Kaynak | Anahtar personel mi | Aday | Şartı karşılıyor mu | Durum | Firma/Yer | Not. Sonunda üç liste: Eksik, Çelişkili, İşverene soru.`;
-const MASA_EK={mak:MAK_EK,pers:PERS_EK};
+const MASA_EK={mak:MAK_EK,pers:PERS_EK,koord:KOORD_EK};
 function tanim(id){const a=AG.find(x=>x.id===id),jb=JB.find(x=>x.a===id);
  return{id,n:a.n,d:a.d,in:a.in,out:a.out,birim:DN[a.dp],kontrol:NAME[jb.h],dep:jb.dep.map(d=>({id:d,n:NAME[d]})),ek:id==='koord'?KOORD_EK:(MASA_EK[id]||'')}}
 function jobsText(d){return Object.fromEntries(JB.map(x=>[x.a,(d&&d.j[x.a]&&d.j[x.a].talimat)||AG.find(a=>a.id===x.a).r]))}
@@ -535,6 +549,9 @@ window.claude?.hot?.snapshot?.(()=>S);
 $('prj').onchange=()=>ac($('prj').value);
 $('yenile').onclick=()=>{msg('');PID?yenile():listele()};
 $('calistir').onclick=hazirlariCalistir;
+$('kAc').onclick=()=>openWin('koord');
+$('kGonder').onclick=async()=>{const t=$('kIs').value.trim();if(!t){msg('Koordinatöre verilecek işi yazın.',1);return}if(!PR){msg('Önce bir proje seçin veya yeni proje başlatın.',1);return}if(!PR.okumaBitti){msg('Dosyalar okunuyor; bitince koordinatör çalışabilir.',1);return}
+ $('kGonder').disabled=true;try{fromReal(await call('gorevVer',PID,'koord',t,NAME));$('kIs').value='';render();openWin('koord');await calistir('koord')}catch(e){msg(e.message||String(e),1)}finally{$('kGonder').disabled=false}};
 $('upf').addEventListener('submit',async e=>{e.preventDefault();const ad=$('pad').value.trim(),u=$('drv').value.trim();
  if(!ad||!u){msg('Proje adı ve Drive linki gerekli.',1);return}msg('Drive klasörü taranıyor…');
  try{const id=await call('projeOlustur',ad,u,JB.map(x=>x.a),$('ekl').value.trim());$('pad').value='';$('drv').value='';$('ekl').value='';await listele(id)}catch(err){msg('Proje başlatılamadı: '+(err.message||err),1)}});
