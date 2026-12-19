@@ -65,7 +65,7 @@ function askAgent(system, messages) {
     payload: JSON.stringify({
       model: props.getProperty('CLAUDE_MODEL') || DEFAULT_MODEL,
       max_tokens: 400,
-      system: String(system || '').slice(0, 6000),
+      system: String(system || '').slice(0, 12000),
       messages: msgs
     }),
     muteHttpExceptions: true
@@ -431,27 +431,42 @@ function isGeriGonder(pid, ajan, not, adlar) {
   });
 }
 /* ---------- birim veri tabanı (şirketin ve partnerlerin kaynakları) ---------- */
-var BT_SINIRI = 80000;
+var BT_SINIRI = 60000;
 function btKlasor_() { return altKlasor_(kokKlasor_(), 'bilgi-tabani'); }
-/** Bir birime kalıcı veri tabanı bağlar: Drive dosya veya klasör linki. Metni okuyup saklar. */
+/** Bir birime kalıcı veri tabanı bağlar: Drive dosya veya klasör linki (alt klasörler dahil). Okuma bilgiTabaniOku ile parça parça yapılır. */
 function bilgiTabaniBagla(ajan, url) {
   guard_();
-  var id = driveIdAl_(url), dosyalar = [];
-  try { dosyalar.push(DriveApp.getFileById(id)); }
-  catch (e) { var it = DriveApp.getFolderById(id).getFiles(); while (it.hasNext() && dosyalar.length < 30) dosyalar.push(it.next()); }
-  var parca = [], top = 0, okunan = [];
-  dosyalar.forEach(function (f) {
-    if (top >= BT_SINIRI) return;
-    var t = null; try { t = dosyaMetni_(f, btKlasor_()); } catch (e) {}
-    if (!t) return;
-    t = t.replace(/\r/g, '').slice(0, BT_SINIRI - top); top += t.length; okunan.push(f.getName());
-    parca.push('=== ' + f.getName() + ' ===\n' + t);
-  });
-  if (!parca.length) throw new Error('Veri tabanından metin okunamadı.');
-  dosyaYaz_(btKlasor_(), ajan + '.txt', parca.join('\n\n'));
-  var props = PropertiesService.getScriptProperties();
-  props.setProperty('BT_' + ajan, JSON.stringify({ url: url, dosyalar: okunan, karakter: top, tarih: simdi_(), kim: kim_() }));
+  var id = driveIdAl_(url), kuyruk = [];
+  var topla = function (k, yol, der) {
+    var fi = k.getFiles(); while (fi.hasNext() && kuyruk.length < 120) { var f = fi.next(); kuyruk.push({ id: f.getId(), ad: yol + f.getName() }); }
+    if (der < 3) { var ki = k.getFolders(); while (ki.hasNext()) { var a = ki.next(); topla(a, yol + a.getName() + '/', der + 1); } }
+  };
+  try { var f = DriveApp.getFileById(id); kuyruk.push({ id: f.getId(), ad: f.getName() }); }
+  catch (e) { topla(DriveApp.getFolderById(id), '', 0); }
+  if (!kuyruk.length) throw new Error('Linkte dosya bulunamadı.');
+  var k = btKlasor_();
+  dosyaYaz_(k, ajan + '.txt', '');
+  dosyaYaz_(k, ajan + '.kuyruk.json', JSON.stringify(kuyruk), 'application/json');
+  PropertiesService.getScriptProperties().setProperty('BT_' + ajan, JSON.stringify({ url: url, toplam: kuyruk.length, okunan: 0, kalan: kuyruk.length, karakter: 0, tarih: simdi_(), kim: kim_() }));
   return bilgiTabaniBilgi(ajan);
+}
+/** Kuyruktaki dosyaları en fazla ~4 dakika okur; kalan varsa tekrar çağrılır. */
+function bilgiTabaniOku(ajan) {
+  guard_();
+  var bas = Date.now(), k = btKlasor_(), props = PropertiesService.getScriptProperties();
+  var b = JSON.parse(props.getProperty('BT_' + ajan) || 'null'); if (!b) throw new Error('Önce veri tabanını bağlayın.');
+  var kuyruk = JSON.parse(dosyaOkuAd_(k, ajan + '.kuyruk.json') || '[]'), metin = dosyaOkuAd_(k, ajan + '.txt');
+  while (kuyruk.length && Date.now() - bas < 240000 && metin.length < BT_SINIRI) {
+    var x = kuyruk.shift(), t = null;
+    try { t = dosyaMetni_(DriveApp.getFileById(x.id), k); } catch (e) {}
+    if (t) { t = t.replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 12000); metin += (metin ? '\n\n' : '') + '=== ' + x.ad + ' ===\n' + t; b.okunan++; }
+  }
+  if (metin.length >= BT_SINIRI) { metin = metin.slice(0, BT_SINIRI); b.kesildi = kuyruk.length; kuyruk = []; }
+  dosyaYaz_(k, ajan + '.txt', metin);
+  dosyaYaz_(k, ajan + '.kuyruk.json', JSON.stringify(kuyruk), 'application/json');
+  b.kalan = kuyruk.length; b.karakter = metin.length; b.tarih = simdi_();
+  props.setProperty('BT_' + ajan, JSON.stringify(b));
+  return b;
 }
 function bilgiTabaniBilgi(ajan) { guard_(); return JSON.parse(PropertiesService.getScriptProperties().getProperty('BT_' + ajan) || 'null'); }
 function bilgiTabaniMetni_(ajan) { try { return dosyaOkuAd_(btKlasor_(), ajan + '.txt'); } catch (e) { return ''; } }
